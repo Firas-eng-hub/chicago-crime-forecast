@@ -25,18 +25,17 @@
     <p id="dayKind" class="kind"></p>
   </section>
 
-  <section id="mine">
-    <h2>My areas</h2>
-    <label class="find"><span class="sr">Search for an area</span><input type="search" id="find" placeholder="Search for an area" autocomplete="off" spellcheck="false"></label>
-    <ul id="found" class="rows" aria-live="polite" hidden></ul>
-    <ul id="saved" class="rows"></ul>
-    <p id="savedHint" class="kind">Search for an area and press its star to keep it here. The choice stays in this browser.</p>
-  </section>
-
   <section id="hotspots">
     <h2 id="listTitle">Ten areas to watch</h2>
     <p id="listNote" class="kind" hidden></p>
     <ol id="ranking" class="ranking"></ol>
+  </section>
+
+  <section id="mine">
+    <h2>My areas</h2>
+    <label class="find"><span class="sr">Search for an area</span><input type="search" id="find" placeholder="Search for an area to follow" autocomplete="off" spellcheck="false"></label>
+    <ul id="found" class="rows" aria-live="polite" hidden></ul>
+    <ul id="saved" class="rows"></ul>
   </section>
 
   <section id="area" hidden>
@@ -55,7 +54,7 @@
 
   <section id="weeks" hidden>
     <h2>Week by week</h2>
-    <table class="tbl small"><thead><tr><th>Week</th><th class="num">Crimes</th><th>Most predicted crimes in</th></tr></thead><tbody id="weekBody"></tbody></table>
+    <table class="tbl small"><thead id="weekHead"></thead><tbody id="weekBody"></tbody></table>
   </section>
 
   <section id="quality"></section>
@@ -86,18 +85,27 @@
     <p id="usageNote">We record which features are used (account number and organization, no names) to improve the app.</p>
   </details>
   <p class="foot" id="fresh"></p>
+  <button id="tips" class="link tips">Show the three tips again</button>
 </aside>
 
-<div class="legend" id="legend"></div>
+<section class="view" aria-label="What the map shows">
+  <div class="seg" id="metric"><button data-m="predicted" class="on">Expected</button><button data-m="usual">Compared with usual</button><button data-m="actual" hidden>Really reported</button><button data-m="error" hidden>Model error</button></div>
+  <p id="viewNote"></p>
+  <div class="legend" id="legend"></div>
+</section>
 
 <section class="deck" aria-label="Choose a day">
   <button id="play" class="play" aria-label="Play the coming days"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
-  <div class="days" id="days"></div>
-  <div class="deckside">
-    <div class="seg" id="range"><button data-r="week">Week</button><button data-r="month" class="on">Month</button></div>
-    <div class="seg" id="metric"><button data-m="predicted" class="on">Predicted</button><button data-m="usual">Unusual</button><button data-m="actual">Actual</button><button data-m="error">Error</button></div>
+  <div class="strip">
+    <div class="switches">
+      <div class="seg" id="when"><button data-w="past">Past days</button><button data-w="coming" class="on">Coming days</button></div>
+      <p id="whenNote"></p>
+      <div class="seg" id="range"><button data-r="week">Week</button><button data-r="month" class="on">Month</button></div>
+    </div>
+    <div class="days" id="days"></div>
   </div>
 </section>
+<div class="guide" id="guide" role="dialog" aria-labelledby="guideText" hidden><p id="guideText"></p><div><span id="guideStep"></span><button id="guideClose" class="link">Close</button><button id="guideNext" class="btn">Next</button></div></div>
 <p id="fatal" class="fatal" role="alert" hidden></p>
 
 <script src="https://unpkg.com/maplibre-gl@5.6.0/dist/maplibre-gl.js"></script>

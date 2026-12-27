@@ -309,6 +309,26 @@ def forecast_multi(start: str | None = Query(None, description="YYYY-MM-DD, defa
             "days": out}
 
 
+@app.get("/api/forecast/past", dependencies=SIGNED_IN)
+def forecast_past(end: str | None = Query(None, description="YYYY-MM-DD, last day to show; default: the latest complete day"),
+                  days: int = Query(31, ge=1, le=60)):
+    """Known days: what the model expected one day ahead, and what was reported."""
+    fc: Forecaster = state["forecaster"]
+    fc.ensure()
+    last = min(parse_day(end) or fc.data.end, fc.data.end)
+    if last < fc.first_day:
+        raise HTTPException(400, f"end must be on or after {fc.first_day}")
+    out, day = [], max(fc.first_day, last - dt.timedelta(days=days - 1))
+    while day <= last:
+        t, usual = fc.day_table(day), fc.usual(day)
+        top = [set(np.where(ranked(x) <= TOP_K)[0]) for x in (t["pred"], t["actual"])]
+        out.append({"date": day.isoformat(), "step": 0, "city_predicted": round(float(t["pred"].sum()), 1), "city_actual": float(t["actual"].sum()),
+                    "city_usual": round(float(usual.sum()), 1), "top10_hits": len(top[0] & top[1]), "areas": [round(float(x), 3) for x in t["pred"]],
+                    "actual": [float(x) for x in t["actual"]], "usual": [round(float(x), 3) for x in usual]})
+        day += dt.timedelta(days=1)
+    return {"latest_data": fc.data.end.isoformat(), "days": out}
+
+
 @app.get("/api/areas/{area}/history", dependencies=SIGNED_IN)
 def history(area: int, days: int = Query(90, ge=7, le=365)):
     if not 1 <= area <= 77:
@@ -406,7 +426,7 @@ class UsageEvent(BaseModel):
     event: Literal["page_opened", "area_opened", "date_chosen", "view_changed", "range_changed", "whatif_used", "timelapse_played", "area_saved"]
     area: int | None = Field(None, ge=1, le=77)
     date: dt.date | None = None
-    value: Literal["predicted", "usual", "actual", "error", "week", "month"] | None = None
+    value: Literal["predicted", "usual", "actual", "error", "week", "month", "past", "coming"] | None = None
 
 
 @app.post("/api/events", status_code=204)

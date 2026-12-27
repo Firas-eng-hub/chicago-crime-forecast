@@ -216,3 +216,17 @@ def test_busy_hours(client):
     assert abs(sum(saturday["share"]) - 1) < 0.01 and client.get("/api/areas/25/hours?date=2026-12-23").json()["days"] == "weekday"
     assert client.get("/api/areas/3/hours").json()["crimes"] == 0 and client.get("/api/areas/78/hours").status_code == 404
     assert not hours.refresh(store, last + dt.timedelta(days=9), lambda a, b: 1 / 0) and store.get("hours")          # a failure keeps the old ones
+
+
+def test_past_days_equal_the_single_days(client):
+    r = client.get("/api/forecast").json()
+    p = client.get("/api/forecast/past?days=31").json()
+    assert len(p["days"]) == 31 and p["days"][-1]["date"] == r["latest_data"]
+    for d in (p["days"][0], p["days"][-1]):
+        one = client.get(f"/api/forecast?date={d['date']}").json()
+        assert d["areas"] == [a["predicted"] for a in one["areas"]] and d["actual"] == [a["actual"] for a in one["areas"]]
+        assert d["usual"] == [a["usual"] for a in one["areas"]]
+        assert (d["city_predicted"], d["city_actual"], d["city_usual"], d["top10_hits"]) == tuple(one[k] for k in ("city_predicted", "city_actual", "city_usual", "top10_hits"))
+    first = client.get(f"/api/forecast/past?days=31&end={r['first_date']}").json()["days"]
+    assert [d["date"] for d in first] == [r["first_date"]]
+    assert client.get("/api/forecast/past?end=2000-01-01").status_code == 400

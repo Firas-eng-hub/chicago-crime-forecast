@@ -23,7 +23,7 @@ function track(event, extra = {}) {
   fetch("/api/events", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, ...extra }) }).catch(() => {});
 }
 
-const state = { range: "month", metric: "predicted", saved: [], guest: false, hours: null, day: null, data: null, outlook: null, names: {}, area: null, shown: {}, playing: null, chart: null, ready: false };
+const state = { range: "month", metric: "predicted", when: "coming", saved: [], guest: false, hours: null, day: null, data: null, outlook: null, names: {}, area: null, shown: {}, playing: null, chart: null, ready: false };
 
 const utc = s => new Date(s + "T12:00:00Z");
 const say = (s, o) => utc(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
@@ -64,7 +64,7 @@ function addAreas(geo) {
   map.on("mousemove", "blocks", e => {
     const a = e.features[0].properties.area, row = state.data?.areas.find(x => x.area === a);
     map.getCanvas().style.cursor = "pointer";
-    if (row) tip.setLngLat(e.lngLat).setHTML(`<b>${row.name}</b><span>${fmt(row.predicted)} predicted${row.actual != null ? `, ${fmt(row.actual, 0)} actual` : ""}, ${plain(diff(row))}</span>`).addTo(map);
+    if (row) tip.setLngLat(e.lngLat).setHTML(`<b>${row.name}</b><span>${fmt(row.predicted)} expected${row.actual != null ? `, ${fmt(row.actual, 0)} reported` : ""}, ${plain(diff(row))}</span>`).addTo(map);
   });
   map.on("mouseleave", "blocks", () => { map.getCanvas().style.cursor = ""; tip.remove(); });
   map.on("click", "blocks", e => showArea(e.features[0].properties.area));
@@ -97,9 +97,11 @@ function paint(ms, delay) {
   }
   raise(Object.fromEntries(state.data.areas.map(a => [a.area, pick(a)])), ms, delay);
   const stops = SCALE[state.metric], both = stops[0][0] < 0;
-  $("legend").innerHTML = `<span>${{ predicted: "Predicted crimes in one day", actual: "Actual crimes in one day", error: "Predicted minus actual", usual: "Predicted, compared with usual" }[state.metric]}</span>
-    <i style="background:linear-gradient(90deg,${stops.map(([v, c]) => `${c} ${100 * (v - stops[0][0]) / (stops.at(-1)[0] - stops[0][0])}%`).join(",")})"></i>
-    <span class="ends"><b>${state.metric === "usual" ? "4 fewer" : stops[0][0]}</b>${both ? "<b>0</b>" : ""}<b>${state.metric === "usual" ? "4 more" : stops.at(-1)[0] + (both ? "" : "+")}</b></span>`;
+  const past = state.data.kind === "backtest";
+  $("viewNote").textContent = { predicted: past ? "Crimes the model expected, using only the days before." : "Crimes the model expects on this day.", actual: "Crimes really reported on this day.",
+    error: "Expected minus reported. Red is too high, blue is too low.", usual: `Expected, minus the average of the 28 ${past ? "days before" : "latest known days"}.` }[state.metric];
+  $("legend").innerHTML = `<i style="background:linear-gradient(90deg,${stops.map(([v, c]) => `${c} ${100 * (v - stops[0][0]) / (stops.at(-1)[0] - stops[0][0])}%`).join(",")})"></i>
+    <span class="ends"><b>${{ usual: "4 fewer", error: "8 too low" }[state.metric] ?? stops[0][0]}</b>${both ? "<b>0</b>" : ""}<b>${{ usual: "4 more", error: "8 too high" }[state.metric] ?? stops.at(-1)[0] + "+ crimes"}</b></span>`;
 }
 
 // ---------------------------------------------------------------- side panel
@@ -132,7 +134,7 @@ function renderRanking() {
     li.dataset.area = a.area;
     li.querySelector(".rk").textContent = odd ? "" : a.rank;
     li.querySelector(".nm").textContent = a.name;
-    li.querySelector(".ac").textContent = odd ? `${fmt(a.predicted)}, usual ${fmt(a.usual)}` : a.actual != null ? `${fmt(a.actual, 0)} actual` : Math.abs(diff(a)) >= 0.95 ? `${signed(diff(a))} vs usual` : "";
+    li.querySelector(".ac").textContent = odd ? `${fmt(a.predicted)}, usual ${fmt(a.usual)}` : a.actual != null ? `${fmt(a.actual, 0)} reported` : Math.abs(diff(a)) >= 0.95 ? `${signed(diff(a))} vs usual` : "";
     li.querySelector("b").textContent = odd ? signed(diff(a)) : fmt(a.predicted);
     li.querySelector("i").style.transform = `scaleX(${size(a) / max})`;
     li.querySelector("i").style.background = odd && diff(a) < 0 ? USUAL[0][1] : "";
@@ -159,7 +161,7 @@ function areaRow(a) {
   open.className = "open"; open.dataset.area = a; star.className = "star";
   open.innerHTML = '<span class="nm"></span><b></b><span class="ac"></span>';
   open.querySelector(".nm").textContent = row.name; open.querySelector("b").textContent = fmt(row.predicted);
-  open.querySelector(".ac").textContent = `Rank ${row.rank}, ${row.actual != null ? `${fmt(row.actual, 0)} actual` : plain(diff(row))}`;
+  open.querySelector(".ac").textContent = `Rank ${row.rank}, ${row.actual != null ? `${fmt(row.actual, 0)} reported` : plain(diff(row))}`;
   dressStar(star, a); li.append(open, star);
   return li;
 }
@@ -176,7 +178,11 @@ function renderMine() {
   $("found").hidden = !q;
   if (q && !hit.length) $("found").innerHTML = '<li class="kind">No area with this name.</li>'; else $("found").replaceChildren(...hit.map(areaRow));
   $("saved").replaceChildren(...state.saved.map(areaRow)); $("saved").hidden = q !== "" || !state.saved.length;
-  $("savedHint").hidden = q !== "" || state.saved.length > 0;
+  // Saved areas come first; without any, the search box waits below the list
+  if (!q) {
+    const mine = $("mine"), typing = document.activeElement === $("find"), ref = state.saved.length ? $("hotspots") : $("area");
+    if (mine.nextElementSibling !== ref) { ref.before(mine); if (typing) $("find").focus({ preventScroll: true }); }
+  }
   if (state.area) dressStar($("areaStar"), state.area);
 }
 function toggleStar(a) {
@@ -192,14 +198,14 @@ function renderHeadline() {
   const d = state.data;
   $("dayName").textContent = d.date === today ? "Today, " + say(d.date, { month: "long", day: "numeric" }) : say(d.date, { weekday: "long", month: "long", day: "numeric" });
   countTo($("cityTotal"), state.metric === "actual" ? d.city_actual : d.city_predicted);
-  $("totalUnit").textContent = state.metric === "actual" ? "crimes reported in the city" : d.kind === "backtest" ? "crimes predicted in the city" : "crimes expected in the city";
+  $("totalUnit").textContent = state.metric === "actual" ? "crimes reported in the city" : d.kind === "backtest" ? "crimes had been expected" : "crimes expected in the city";
   $("dayKind").textContent = { forecast: "Next day after the latest data.", projection: `Projection, ${d.steps_ahead} days after the latest data (${say(d.latest_data, { month: "short", day: "numeric" })}).`,
     backtest: d.city_actual != null ? `${fmt(d.city_actual, 0)} were reported. ${d.top10_hits} of the ten areas were right.` : "" }[d.kind] + ` The usual level is ${fmt(d.city_usual, 0)} a day.`;
 }
 
 function render(ms, delay) {
   const past = state.data.kind === "backtest";
-  document.querySelectorAll("#metric button").forEach(b => { b.disabled = !past && !["predicted", "usual"].includes(b.dataset.m); });
+  document.querySelectorAll("#metric button").forEach(b => { b.hidden = !past && !["predicted", "usual"].includes(b.dataset.m); });
   if (!past && state.metric !== "usual") state.metric = "predicted";
   document.querySelectorAll("#metric button").forEach(b => b.classList.toggle("on", b.dataset.m === state.metric));
   document.querySelectorAll("#days [data-date]").forEach(el => el.classList.toggle("sel", el.dataset.date === state.day));
@@ -208,11 +214,16 @@ function render(ms, delay) {
 
 async function loadDay(day, ms, delay) {
   let data;
-  try { data = await api("/api/forecast?date=" + day); } catch (e) { $("dayKind").textContent = e.message; return; }
+  const turn = state.turn = (state.turn ?? 0) + 1;       // a slower answer for an earlier choice must not replace a newer one
+  try { data = await api("/api/forecast?date=" + day); } catch (e) { if (turn === state.turn) $("dayKind").textContent = e.message; return; }
+  if (turn !== state.turn) return;
   state.data = data; state.day = data.date;
   Object.assign($("day"), { value: data.date, min: data.first_date, max: data.last_date });
   render(ms, delay);
   if (state.area) showArea(state.area, false);
+  // The strip follows the chosen day, also when it was picked with the date field
+  const when = data.kind === "backtest" ? "past" : "coming";
+  if (when !== state.when || (when === "past" && !state.outlook.days.some(d => d.date === state.day))) { state.when = when; await loadOutlook(); }
 }
 function chooseDay(day) { stop(false); track("date_chosen", { date: day }); return loadDay(day); }
 
@@ -224,7 +235,7 @@ async function showArea(area, opened = true) {
   $("hotspots").hidden = $("weeks").hidden = $("mine").hidden = true; $("area").hidden = false;
   $("areaTitle").textContent = h.name;
   dressStar($("areaStar"), area);
-  $("areaLine").textContent = `${fmt(row.predicted)} crimes predicted, ${plain(diff(row))} (${fmt(row.usual)} a day). Rank ${row.rank} of 77.` + (row.actual != null ? ` ${fmt(row.actual, 0)} were reported.` : "");
+  $("areaLine").textContent = `${fmt(row.predicted)} crimes expected, ${plain(diff(row))} (${fmt(row.usual)} a day). Rank ${row.rank} of 77.` + (row.actual != null ? ` ${fmt(row.actual, 0)} were reported.` : "");
   showHours(area, state.day);
   if (opened || !state.chart) drawChart(h);
   const names = { lag_1: "Latest day", lag_7: "Same day the week before", sum_7: "Last 7 days", sum_30: "Last 30 days", sum_90: "Last 90 days", trend_7_30: "Week against month (1 = stable)", share_theft: "Theft share",
@@ -244,8 +255,8 @@ function drawChart(h) {
   state.chart?.destroy();
   const labels = [...h.dates, h.forecast.date], line = (label, data, color, extra) => ({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2, pointRadius: 0, tension: .25, ...extra });
   state.chart = new Chart($("areaChart"), { type: "line", data: { labels, datasets: [
-    line("Model, one day ahead", [...h.predicted, h.forecast.predicted], "#ffb44c", { pointRadius: labels.map((_, i) => (i === labels.length - 1 ? 4 : 0)) }),
-    line("Actual", [...h.actual, null], "#dfe9f3", { borderWidth: 1.2, tension: 0 }), line("Same day last week", [...h.baseline, null], "#6f8dab", { borderWidth: 1, borderDash: [4, 3], hidden: true })] },
+    line("Expected by the model", [...h.predicted, h.forecast.predicted], "#ffb44c", { pointRadius: labels.map((_, i) => (i === labels.length - 1 ? 4 : 0)) }),
+    line("Really reported", [...h.actual, null], "#dfe9f3", { borderWidth: 1.2, tension: 0 }), line("Same day last week", [...h.baseline, null], "#6f8dab", { borderWidth: 1, borderDash: [4, 3], hidden: true })] },
     options: { maintainAspectRatio: false, animation: calm ? false : { duration: 900 }, interaction: { mode: "index", intersect: false }, color: "#a9bdd1",
       plugins: { legend: { labels: { boxWidth: 10, boxHeight: 2, font: { family: "Public Sans", size: 12 } } }, tooltip: { callbacks: { title: i => say(i[0].label, { weekday: "short", month: "short", day: "numeric" }) } } },
       scales: { x: { ticks: { maxTicksLimit: 4, color: "#a9bdd1", callback(v) { return say(this.getLabelForValue(v), { month: "short", day: "numeric" }); } }, grid: { display: false }, border: { color: "#2b4a69" } },
@@ -283,17 +294,29 @@ function weekRows(o) {
     const days = o.days.slice(i, i + 7), sums = days[0].areas.map((_, a) => days.reduce((t, d) => t + d.areas[a], 0));
     const top = sums.map((v, a) => [v, a + 1]).sort((x, y) => y[0] - x[0]).slice(0, 3).map(([, a]) => state.names[a] ?? "Area " + a);
     const short = { month: "short", day: "numeric" };
-    rows.push(`<tr><td>${say(days[0].date, short)} to ${say(days.at(-1).date, short)}</td><td class="num"><b>${fmt(sums.reduce((a, b) => a + b, 0), 0)}</b></td><td>${top.join(", ")}</td></tr>`);
+    const last = days[0].city_actual == null ? `<td>${top.join(", ")}</td>` : `<td class="num"><b>${fmt(days.reduce((t, d) => t + d.city_actual, 0), 0)}</b></td>`;
+    rows.push(`<tr><td>${say(days[0].date, short)} to ${say(days.at(-1).date, short)}</td><td class="num"><b>${fmt(sums.reduce((a, b) => a + b, 0), 0)}</b></td>${last}</tr>`);
   }
   return rows.join("");
 }
 
 async function loadOutlook() {
-  const o = state.outlook = await api("/api/forecast/multi?days=" + (state.range === "month" ? 31 : 8));
+  const past = state.when === "past", month = state.range === "month", short = { month: "long", day: "numeric" };
+  // Past: the window ends at the latest known day, or around an older chosen day
+  const end = past && state.day ? addDays(state.day, month ? 15 : 3) : null;
+  const known = past && state.outlook?.latest_data;
+  const turn = state.strip = (state.strip ?? 0) + 1;
+  const o = await api(past ? `/api/forecast/past?days=${month ? 31 : 7}` + (end && end < known ? "&end=" + end : "") : "/api/forecast/multi?days=" + (month ? 31 : 8));
+  if (turn !== state.strip) return;                      // a newer choice is already loading
+  state.outlook = o;
+  document.querySelectorAll("#when button").forEach(b => b.classList.toggle("on", b.dataset.w === state.when));
+  $("whenNote").textContent = past ? `Real counts are known until ${say(o.latest_data, short)}.` : "";
+  $("play").setAttribute("aria-label", past ? "Play the past days" : "Play the coming days");
+  $("weekHead").innerHTML = `<tr><th>Week</th><th class="num">Expected</th>${past ? '<th class="num">Reported</th>' : "<th>Most crimes expected in</th>"}</tr>`;
   $("days").className = "days " + state.range;
-  $("days").innerHTML = o.days.map(d => {
-    const w = utc(d.date).getUTCDay();
-    return `<button data-date="${d.date}" class="${w === 0 || w === 6 ? "we" : ""} ${d.date === state.day ? "sel" : ""}" aria-label="${say(d.date, { weekday: "long", month: "long", day: "numeric" })}, ${fmt(d.city_predicted, 0)} crimes"><span>${say(d.date, { weekday: state.range === "month" ? "narrow" : "short" })}</span><b>${utc(d.date).getUTCDate()}</b><em>${fmt(d.city_predicted, 0)}</em></button>`;
+  $("days").innerHTML = o.days.map((d, i) => {
+    const w = utc(d.date).getUTCDay(), first = utc(d.date).getUTCDate() === 1;
+    return `<button data-date="${d.date}" class="${w === 0 || w === 6 ? "we" : ""} ${d.date === state.day ? "sel" : ""} ${first && i ? "newmonth" : ""}" aria-label="${say(d.date, { weekday: "long", month: "long", day: "numeric" })}, ${fmt(d.city_predicted, 0)} crimes expected">${first || !i ? `<small>${say(d.date, { month: "long" })}</small>` : ""}<span>${say(d.date, { weekday: state.range === "month" ? "narrow" : "short" })}</span><b>${utc(d.date).getUTCDate()}</b><em>${fmt(d.city_predicted, 0)}</em></button>`;
   }).join("");
   $("weekBody").innerHTML = weekRows(o);
   $("weeks").hidden = state.range !== "month" || state.area != null;
@@ -304,8 +327,9 @@ function showStep(d) {
   const order = d.areas.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]), rank = [];
   order.forEach(([, i], k) => { rank[i] = k + 1; });
   state.day = d.date;
-  state.data = { ...state.data, date: d.date, kind: d.step === 1 ? "forecast" : "projection", steps_ahead: d.step, latest_data: state.outlook.latest_data, city_predicted: d.city_predicted, city_actual: null,
-    areas: d.areas.map((p, i) => ({ area: i + 1, name: state.names[i + 1] ?? "Area " + (i + 1), predicted: p, usual: state.outlook.usual[i], rank: rank[i], hotspot: rank[i] <= 10 })) };
+  state.data = { ...state.data, date: d.date, kind: d.step === 0 ? "backtest" : d.step === 1 ? "forecast" : "projection", steps_ahead: d.step, latest_data: state.outlook.latest_data, city_predicted: d.city_predicted, city_actual: d.city_actual ?? null,
+    top10_hits: d.top10_hits, city_usual: d.city_usual ?? state.outlook.usual.reduce((a, b) => a + b, 0),
+    areas: d.areas.map((p, i) => ({ area: i + 1, name: state.names[i + 1] ?? "Area " + (i + 1), predicted: p, usual: (d.usual ?? state.outlook.usual)[i], ...(d.actual && { actual: d.actual[i] }), rank: rank[i], hotspot: rank[i] <= 10 })) };
   render(800);
 }
 
@@ -325,15 +349,15 @@ function stop(reload = true) {
   if (!state.playing) return;
   clearTimeout(state.playing); state.playing = null; map.stop();
   $("playIcon").setAttribute("d", "M7 4l13 8-13 8z");
-  $("play").setAttribute("aria-label", "Play the coming days");
+  $("play").setAttribute("aria-label", state.when === "past" ? "Play the past days" : "Play the coming days");
   if (reload) loadDay(state.day);
 }
 
 // ---------------------------------------------------------------- start
 
 const wide = () => innerWidth > 900;
-const pads = () => (wide() ? { left: 0, right: 0, top: 60, bottom: 0 } : { left: 0, right: 0, top: 30, bottom: 0 });
-const home = ms => map.flyTo({ center: [-87.7, 41.825], zoom: wide() ? Math.min(10.4, 9.95 + Math.log2(innerHeight / 900)) : 9, pitch: 54, bearing: -20, duration: calm ? 0 : ms, padding: pads() });
+const pads = () => (wide() ? { left: 0, right: 0, top: innerHeight < 850 ? 100 : 60, bottom: 0 } : { left: 0, right: 0, top: 30, bottom: 0 });
+const home = ms => map.flyTo({ center: [-87.7, 41.825], zoom: wide() ? Math.min(10.4, 9.95 + Math.log2((innerHeight - 148) / 752)) : 9, pitch: 54, bearing: -20, duration: calm ? 0 : ms, padding: pads() });
 
 async function init() {
   const me = await api("/api/me");
@@ -375,9 +399,21 @@ document.querySelectorAll("#range button").forEach(b => b.addEventListener("clic
   track("range_changed", { value: state.range });
   loadOutlook().catch(e => { $("dayKind").textContent = e.message; });
 }));
+document.querySelectorAll("#when button").forEach(b => b.addEventListener("click", async () => {
+  if (state.when === b.dataset.w) return;
+  stop(false); track("range_changed", { value: b.dataset.w });
+  const before = state.when;
+  try {
+    state.when = b.dataset.w; state.day = null;
+    await loadOutlook();
+    if (state.when !== b.dataset.w) return;
+    await loadDay(state.outlook.days.at(state.when === "past" ? -1 : 0).date);
+  } catch (e) { state.when = before; $("dayKind").textContent = e.message; }
+}));
 document.querySelectorAll("#metric button").forEach(b => b.addEventListener("click", () => { track("view_changed", { value: b.dataset.m }); state.metric = b.dataset.m; render(); }));
 document.addEventListener("keydown", e => {
   if (e.target.closest("input, summary") || !state.data) return;
+  if (e.key === "Escape" && tip3 >= 0) return showTip(-1);
   if (e.key === "Escape" && state.area) closeArea();
   if (e.key === "ArrowLeft" || e.key === "ArrowRight") { const d = addDays(state.day, e.key === "ArrowLeft" ? -1 : 1); if (!e.target.closest("#map") && d >= state.data.first_date && d <= state.data.last_date) chooseDay(d); }
 });
@@ -388,9 +424,35 @@ $("whatifForm").addEventListener("submit", async e => {
   try {
     const r = await api("/api/predict", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ features, date }) });
     track("whatif_used");
-    $("whatifOut").textContent = `${fmt(r.prediction)} crimes predicted that day`;
+    $("whatifOut").textContent = `${fmt(r.prediction)} crimes expected that day`;
   } catch (err) { $("whatifOut").textContent = err.message; }
 });
 $("logout").addEventListener("click", async () => { await fetch("/api/logout", { method: "POST" }); location.href = "/login"; });
 
-init().catch(e => { $("fatal").hidden = false; $("fatal").textContent = `The forecast could not be loaded: ${e.message}. Reload the page to try again.`; });
+// ---------------------------------------------------------------- three tips on the first visit
+
+const TIPS = [["#map", "Click any area on the map to see its history and its busy hours."], ["#play", "Press play to watch the days go by, one after the other."],
+  ["#when", "Open Past days to compare what the model expected with what was really reported."]];
+let tip3 = -1;
+function showTip(i) {
+  document.querySelector(".pointed")?.classList.remove("pointed");
+  const g = $("guide"); tip3 = i;
+  g.hidden = i < 0 || i >= TIPS.length;
+  if (g.hidden) { tip3 = -1; try { localStorage.setItem("tipsSeen", "1"); } catch { /* private window */ } return; }
+  const el = document.querySelector(TIPS[i][0]);
+  $("guideText").textContent = TIPS[i][1]; $("guideStep").textContent = `${i + 1} of ${TIPS.length}`;
+  $("guideNext").textContent = i === TIPS.length - 1 ? "Got it" : "Next";
+  if (i) el.classList.add("pointed");
+  if (!wide()) { el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" }); g.style.left = g.style.top = ""; return; }
+  const r = el.getBoundingClientRect(), b = g.getBoundingClientRect();
+  g.style.left = (i ? Math.max(16, r.left) : r.left + 24) + "px";
+  g.style.top = (i ? r.top : r.bottom) - b.height - 20 + "px";
+}
+$("guideNext").addEventListener("click", () => showTip(tip3 + 1));
+$("guideClose").addEventListener("click", () => showTip(-1));
+$("tips").addEventListener("click", () => showTip(0));
+addEventListener("resize", () => { if (tip3 >= 0) showTip(tip3); });
+let tipsSeen = true;
+try { tipsSeen = localStorage.getItem("tipsSeen") === "1"; } catch { /* private window: no tips */ }
+
+init().then(() => { if (!tipsSeen) setTimeout(() => showTip(0), calm ? 0 : 1500); }).catch(e => { $("fatal").hidden = false; $("fatal").textContent = `The forecast could not be loaded: ${e.message}. Reload the page to try again.`; });
