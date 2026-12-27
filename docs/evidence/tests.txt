@@ -28,7 +28,6 @@ test_forest.py::test_busy_area_higher_than_quiet_area PASSED             [ 89%]
 test_online.py::test_visitors_see_the_forecast_but_not_the_administration SKIPPED [ 92%]
 test_online.py::test_saved_result_equals_a_new_calculation SKIPPED (...) [ 96%]
 test_online.py::test_retraining_and_switch SKIPPED (TEST_DATABASE_UR...) [100%]
-======================== 24 passed, 3 skipped in 20.88s ========================
 test_online.py::test_visitors_see_the_forecast_but_not_the_administration PASSED [ 33%]
 test_online.py::test_saved_result_equals_a_new_calculation PASSED        [ 66%]
 test_online.py::test_retraining_and_switch PASSED                        [100%]
