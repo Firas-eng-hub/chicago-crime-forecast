@@ -30,9 +30,11 @@ Each decision has the reason and what we gave up. Newest work is described step 
 - **Decision:** an event stores an account number, the organization, the role and what was opened. No names, no IP addresses. Only a fixed list of events is accepted. Logs are deleted after 30 days.
 - **Why:** it answers "what do customers use?" without storing personal details. The app tells users about it.
 
-## 7. Customers and our team see different Kibana spaces
-- **Decision:** the `customer` account is read-only and can only read crimes, forecasts, errors per year and areas.
-- **Why:** one customer must not see what another customer does.
+## 7. The website is the customer's product, Kibana is our team's tool
+- **Decision:** customers use the website. Kibana is internal: usage of the app, health of the model, analysis of crimes.
+- **Why:** the website answers the customer's questions. The usage dashboard is about the customers, so it is not for them.
+- **The `customer` account in Kibana** is kept as a demonstration of access rights. It is read-only and sees crimes, forecasts, errors per year and areas, but no usage, logs or model metrics.
+- **Changed on 27 December 2026:** this account was first presented as a dashboard for customers.
 
 ## 8. Alert rules
 - **Decision:** alert when the 28-day error is above 2.65, or when the simple 28-day average is better than the model.

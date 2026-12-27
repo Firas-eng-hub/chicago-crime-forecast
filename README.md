@@ -10,6 +10,14 @@ Forecasts the number of reported crimes per day in each of Chicago's 77 communit
 - **Data:** [Crimes - 2001 to Present](https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2), City of Chicago, 7 to 10 days late.
 - **Retraining:** the accuracy is checked when new data arrives. A person approves the training, then decides whether the new model is used.
 
+## Who uses what
+
+| | For | Used to |
+|---|---|---|
+| Website | the customer: this is the product | see the forecast on the map, by day and by area |
+| Administration page | an administrator of our team | approve a training, choose the model |
+| Kibana | our team: internal tool | see what customers use, watch the model, analyse crimes |
+
 ## Two ways to run it
 
 | | Online | On one machine |

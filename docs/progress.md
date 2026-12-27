@@ -58,18 +58,19 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 - **Checks:** crimes until 31 August 2026: **3,260,027, exactly the number of week 2**. Error for January to August 2026: 2.4169 (week 2: 2.4141); baseline 3.2885 (3.2885).
 
 ## Step 5. Kibana dashboards
+- **What:** three dashboards for our team. Kibana is an internal tool; the customer's product is the website (decision 7).
 - **How:** `infra/dashboards.py` builds them from code; copies are in `infra/kibana/`.
 - **Problems solved:** Kibana refused the first import because no format version was given. The heatmap sorted hours as text (0, 1, 10, 11), so a two-digit hour field was added.
 
-**Customer dashboard** (read-only account): map, actual against predicted, error per area, hour × weekday, error per year.
+**Crime dashboard**, opened with a separate read-only account to demonstrate access rights: map, actual against predicted, error per area, hour × weekday, error per year.
 
-![Customer dashboard](screenshots/06-kibana-customer.png)
+![Crime dashboard](screenshots/06-kibana-customer.png)
 
-**Usage dashboard** (our team, refreshes every 10 seconds). Almost all the activity shown is test traffic, marked `synthetic: true`.
+**Usage dashboard** (refreshes every 10 seconds). Almost all the activity shown is test traffic, marked `synthetic: true`.
 
 ![Usage dashboard](screenshots/07-kibana-usage.png)
 
-**Model health dashboard** (our team).
+**Model health dashboard.**
 
 ![Model health dashboard](screenshots/08-kibana-model-health.png)
 
@@ -111,7 +112,7 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 | Test | Result | Evidence |
 |---|---|---|
 | Automatic tests of the app and the pipeline | 24 + 6 passed, and 3 for the online mode | [tests.txt](evidence/tests.txt) |
-| The customer account reads crimes but not usage, logs or model data, and cannot delete | all as expected | [customer-access.txt](evidence/customer-access.txt) |
+| The limited Kibana account (`customer`) reads crimes but not usage, logs or model data, and cannot delete | all as expected | [customer-access.txt](evidence/customer-access.txt) |
 | Elasticsearch stopped, 20 events sent | the app kept working, all 20 arrived later | [elasticsearch-outage.txt](evidence/elasticsearch-outage.txt) |
 | Alert, on a copy, with the limit lowered to 2.20 on purpose | alert shown, one request created, no second one | [alert-test.txt](evidence/alert-test.txt) |
 | Forecast against reality on 17 December 2026 (replayed) | 555 predicted, 513 reported, error 2.28 per area, 8 of the top 10 right | [day-2026-12-17.txt](evidence/day-2026-12-17.txt) |

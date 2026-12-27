@@ -11,5 +11,5 @@ docker compose -f infra/docker-compose.yml up -d
 "$PY" pipeline/worker.py &
 trap 'kill %1 2>/dev/null' EXIT
 echo "App:    http://localhost:8765     accounts: app/backend/data/demo_accounts.json"
-echo "Kibana: http://localhost:5601     passwords: infra/.env (user elastic, or customer for the read-only view)"
+echo "Kibana: http://localhost:5601     passwords: infra/.env (our team: user elastic; limited read-only demo: user customer)"
 cd app/backend && "$PY" -m uvicorn main:app --port 8765 --no-access-log

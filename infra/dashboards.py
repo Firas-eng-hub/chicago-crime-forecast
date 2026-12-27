@@ -195,7 +195,7 @@ def customer():
                     [metric("average", "mae", "Random Forest", 2, where='model: "Random Forest"'), metric("average", "mae", "Same day last week", 2, where="model: Baseline"), metric("average", "mae", "GBT", 2, where="model: GBT")],
                     colors=(MODEL, WEEK, THIRD), y_title="MAE (crimes per area per day)", query='run: "Week 2, scikit-learn"'), 24, {})]),
     ]
-    b.dashboard("cc-customer", "Crime forecast", "For customers, read-only", rows, "now-60d", "now+31d", 60000, [("area_name", "Community area", pred)])
+    b.dashboard("cc-customer", "Crime forecast", "Analysis of crimes and forecasts. Read-only account, to demonstrate access rights", rows, "now-60d", "now+31d", 60000, [("area_name", "Community area", pred)])
     return b
 
 
@@ -261,7 +261,7 @@ def main():
         return r.json() if r.content else {}
 
     if kb.get("/api/spaces/space/customer").status_code == 404:
-        call("POST", "/api/spaces/space", json={"id": "customer", "name": "Crime forecast", "description": "Read-only space for customers", "initials": "CF", "color": "#e76624"})
+        call("POST", "/api/spaces/space", json={"id": "customer", "name": "Crime forecast", "description": "Read-only space, to demonstrate access rights", "initials": "CF", "color": "#e76624"})
     call("PUT", "/api/security/role/cc_customer", json={
         "elasticsearch": {"cluster": [], "indices": [{"names": ["cc-crimes", "cc-predictions", "cc-error-per-year", "cc-areas"], "privileges": ["read", "view_index_metadata"]}]},
         "kibana": [{"spaces": ["customer"], "base": [], "feature": {"dashboard_v2": ["minimal_read"], "maps_v2": ["read"]}}]})
