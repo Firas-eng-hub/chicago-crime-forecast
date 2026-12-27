@@ -13,9 +13,10 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 | 5 | Kibana dashboards (W7) | Done |
 | 6 | Retraining with approval | Done, **your decision on the new model is open** |
 | 7 | New design of the app | Done |
-| 8 | Tests and proof | Done, 33 tests pass |
+| 8 | Tests and proof | Done, 35 tests pass |
 | 9 | Report | Done, French, PDF and LaTeX (not in the repository) |
 | 10 | GitHub and the public website | Done, **https://chicago-crime-forecast.vercel.app** |
+| 11 | Website: unusual areas, my areas, busy hours | Done |
 | – | Spark (W4) and Elasticsearch (W6) on several machines | **Not done**: one machine |
 
 ## Step 0. Starting point
@@ -111,7 +112,7 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 
 | Test | Result | Evidence |
 |---|---|---|
-| Automatic tests of the app and the pipeline | 24 + 6 passed, and 3 for the online mode | [tests.txt](evidence/tests.txt) |
+| Automatic tests of the app and the pipeline | 26 + 6 passed, and 3 for the online mode | [tests.txt](evidence/tests.txt) |
 | The limited Kibana account (`customer`) reads crimes but not usage, logs or model data, and cannot delete | all as expected | [customer-access.txt](evidence/customer-access.txt) |
 | Elasticsearch stopped, 20 events sent | the app kept working, all 20 arrived later | [elasticsearch-outage.txt](evidence/elasticsearch-outage.txt) |
 | Alert, on a copy, with the limit lowered to 2.20 on purpose | alert shown, one request created, no second one | [alert-test.txt](evidence/alert-test.txt) |
@@ -143,6 +144,19 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 ![New model waiting for a decision, online](screenshots/13-online-trained.png)
 
 ![The website on a phone](screenshots/14-online-phone.png)
+
+## Step 11. Website: unusual areas, my areas, busy hours
+- **Unusual:** each area is compared with its usual level, the average of the crimes really reported over 28 days. A new map view shows areas above usual in amber and below in blue, and lists the ten furthest from usual.
+- **My areas:** search among the 77 areas and press the star to keep one at the top. The choice stays in the browser, so no account is needed.
+- **Busy hours:** in each area, the share of reported crimes per hour, for weekdays or weekends depending on the chosen day. Source: 365 days of the city portal, downloaded again every week (`app/backend/hours.py`). When an area has fewer than 400 crimes for that kind of day, all days are used together.
+- **Not built:** a range around each prediction, because the model does not give one (decision 22).
+- **How far to trust "unusual":** checked on 23 starting dates of 2026, up to 45 days ahead. When the model expected at least 2 crimes above usual, the real number was above usual in 59% of the cases; for 2 below, 77%. The page calls it a hint.
+
+![Areas above and below usual](screenshots/15-app-unusual.png)
+
+![One area with its busy hours](screenshots/16-app-hours.png)
+
+![My areas on a phone](screenshots/17-app-my-areas-phone.png)
 
 ## What is not done
 - **Week 4 (Spark on several machines):** not started.

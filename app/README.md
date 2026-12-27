@@ -48,6 +48,7 @@ Tests: `.venv/bin/python -m pytest -q` (no network needed).
 | `GET /api/forecast/multi?start=YYYY-MM-DD&days=8` | today (default) and the following days, city total + top 10 per day. Rolling: days after the next day use predictions as history |
 | `GET /api/forecast?date=` (future) | any day up to 45 days after the latest data, as a projection (`kind: projection`, `steps_ahead`) |
 | `GET /api/areas/{id}/history?days=90` | actual vs one-day-ahead predicted, plus the forecast inputs |
+| `GET /api/areas/{id}/hours?date=` | share of reported crimes per hour, last 365 days, weekdays or weekend |
 | `GET /api/backtest` | MAE / RMSE / top-10 hit rate over all past days with history |
 | `POST /api/predict` | `{"features": {...18...}}` or the history features + `"date"` → prediction |
 | `GET /api/areas.geojson` | boundaries |

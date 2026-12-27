@@ -102,3 +102,12 @@ Each decision has the reason and what we gave up. Newest work is described step 
 - **Decision:** public repository, without the report, the secrets, the raw data and the Spark folders (47 MB each).
 - **Why:** you asked for this for the report and the visibility. The compact model and the daily counts (0.5 MB) are enough to run and retrain.
 - **Safety:** the database address and the Kaggle token are encrypted GitHub secrets. The job runs only on a schedule or when the owner starts it, so a copy of the repository cannot read them.
+
+## 22. Only numbers that exist
+- **Decision:** the site shows the model's prediction as one number, without a "between 21 and 37" range.
+- **Why:** you asked not to invent anything, and the model gives one number per area and no range.
+- **What is shown instead:** "usual" and "busy hours" come from reported crimes only, and the page says so.
+
+## 23. Reports at exactly midnight are left out of the busy hours
+- **Decision:** crimes filed at exactly 00:00 are not counted in the hours. They still count everywhere else.
+- **Why:** they were 8,190 of the 15,206 crimes between midnight and 1 am, against 7,631 for the whole next hour. An unknown time is often recorded as midnight, and it would look like a false peak.
