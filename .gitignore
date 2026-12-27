@@ -4,8 +4,15 @@
 infra/.env
 app/backend/data/
 
-# The report is not published
+# The report and everything made for it are not published
 report/
+rapport/
+[Rr]apport*
+*rapport*.zip
+*.tex
+*.aux
+*.toc
+*.synctex.gz
 
 # Data, logs, caches
 data/
