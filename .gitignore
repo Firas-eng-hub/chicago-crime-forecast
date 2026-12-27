@@ -1,0 +1,30 @@
+# Secrets and accounts
+.env
+.env.*
+infra/.env
+app/backend/data/
+
+# The report is not published
+report/
+
+# Data, logs, caches
+data/
+app/backend/logs/
+app/backend/cache/
+
+# Spark model files (47 MB each). app/model/forest.npz holds the same trees and is enough to run the app
+spark_final_model.zip
+app/model/data/
+app/model/metadata/
+app/model/treesMetadata/
+app/models/
+
+# Tools
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+.playwright-cli/
+.vercel/
+.claude/
+.vercel
+.env*

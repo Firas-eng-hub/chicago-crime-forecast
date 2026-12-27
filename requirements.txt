@@ -1,0 +1,5 @@
+# For Vercel only (the website). Local app: app/backend/requirements.txt. Online job: pipeline/requirements-online.txt
+fastapi>=0.115
+numpy>=2.0
+httpx>=0.27
+psycopg[binary]>=3.2

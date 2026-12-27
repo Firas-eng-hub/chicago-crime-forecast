@@ -1,0 +1,19 @@
+# Only the website is sent to Vercel
+/*
+!/api
+!/app
+!/requirements.txt
+!/vercel.json
+/app/model/data
+/app/model/metadata
+/app/model/treesMetadata
+/app/models
+/app/README.md
+/app/backend/data
+/app/backend/logs
+/app/backend/cache
+/app/backend/.venv
+/app/backend/test_*.py
+/app/backend/manage.py
+**/__pycache__
+**/.pytest_cache

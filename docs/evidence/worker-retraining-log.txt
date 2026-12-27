@@ -1,0 +1,46 @@
+[2026-12-27T09:13:00] worker started
+sent 8,162 predictions and 183 accuracy records (new data until 2026-12-17)
+[2026-12-27T09:13:12] check: MAE 2.263, 28-day average 2.311, alert False []
+50,000 rows (last id 14394235)
+67,548 rows (last id 14427154)
+[2026-12-27T09:18:41] training table: 140,602 rows, 2021-10-28 to 2026-10-27
+[2026-12-27T09:19:26] Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mohamedfirasberriri/crime-forecast-retraining
+[2026-12-27T09:25:40] Kaggle run finished after 374 s
+[2026-12-27T09:26:09] numpy reader against Spark's own predictions, 500 rows: largest difference 2.49e-14
+[2026-12-27T09:26:12] {
+ "from": "2026-10-28",
+ "to": "2026-12-17",
+ "days": 51,
+ "rows": [
+  {
+   "name": "New: rf-to-2026-10-27",
+   "mae": 2.2789900309046494,
+   "rmse": 3.083936278233085,
+   "top10_hit_rate": 0.7470588235294117
+  },
+  {
+   "name": "In use: rf-2021-2025",
+   "mae": 2.283411995175021,
+   "rmse": 3.096662035571044,
+   "top10_hit_rate": 0.7450980392156863
+  },
+  {
+   "name": "28-day average",
+   "mae": 2.3337789661319075,
+   "rmse": 3.18247937484082,
+   "top10_hit_rate": 0.7294117647058824
+  },
+  {
+   "name": "Same day last week",
+   "mae": 3.088871912401324,
+   "rmse": 4.228692900477585,
+   "top10_hit_rate": 0.6588235294117647
+  }
+ ],
+ "gain_pct": 0.19365599724078011,
+ "verdict": "The new model's error is 0.19% lower than the current one. Recommendation: use the new model.",
+ "spark_check": {
+  "rows": 500,
+  "max_difference": 2.4868995751603507e-14
+ }
+}

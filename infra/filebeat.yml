@@ -1,0 +1,30 @@
+# Reads the JSON lines of the app and sends them to two data streams.
+filebeat.inputs:
+  - type: filestream
+    id: app-log
+    paths: ["/logs/app.jsonl*"]
+    prospector.scanner.fingerprint.length: 64      # start with small files (default 1024 bytes); the first 64 contain a unique time
+    parsers: [{ ndjson: { target: "", overwrite_keys: true, add_error_key: true } }]
+    fields: { stream: "cc-applog" }
+  - type: filestream
+    id: usage-events
+    paths: ["/logs/events.jsonl*"]
+    prospector.scanner.fingerprint.length: 64      # start with small files (default 1024 bytes); the first 64 contain a unique time
+    parsers: [{ ndjson: { target: "", overwrite_keys: true, add_error_key: true } }]
+    fields: { stream: "cc-usage" }
+
+processors:
+  - drop_fields: { fields: ["agent", "ecs", "input", "log", "host"], ignore_missing: true }
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  username: cc_filebeat
+  password: "${FILEBEAT_PASSWORD}"
+  index: "%{[fields.stream]}"
+  bulk_max_size: 200
+
+# The templates and the 30-day retention are created by infra/setup.py
+setup.template.enabled: false
+setup.ilm.enabled: false
+queue.mem: { events: 1024, flush.min_events: 1, flush.timeout: 1s }
+logging.level: warning

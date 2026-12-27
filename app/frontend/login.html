@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Chicago Crime Hotspot Forecast</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23e6550d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="signin">
+<div class="night">
+  <div class="skyline" id="skyline" aria-hidden="true"></div>
+  <h1>Chicago crime forecast</h1>
+  <p>Where crime is likely over the coming month, for each of the city's 77 community areas.</p>
+</div>
+<form id="form">
+  <h2>Sign in with your organization's account</h2>
+  <label>Username <input name="username" autocomplete="username" required autofocus></label>
+  <label>Password <input name="password" type="password" autocomplete="current-password" required></label>
+  <p class="err" id="err" role="alert"></p>
+  <button class="btn">Sign in</button>
+</form>
+<script>
+// 77 towers, one per community area. The heights are decoration, not data.
+document.getElementById("skyline").innerHTML = Array.from({ length: 77 }, (_, i) => {
+  const h = 18 + 60 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * .61)) + (i % 9 === 0 ? 18 : 0);
+  return `<i style="height:${h}%;animation-delay:${i * 14}ms"></i>`;
+}).join("");
+document.getElementById("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const err = document.getElementById("err");
+  err.textContent = "";
+  try {
+    const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    if (r.ok) { location.href = "/"; return; }
+    err.textContent = (await r.json()).detail;
+  } catch { err.textContent = "The server does not answer. Try again."; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "model": "rf",
+  "params": {
+    "n_estimators": 200,
+    "max_depth": 14,
+    "min_samples_leaf": 10,
+    "max_features": 0.5
+  },
+  "features": [
+    "dow",
+    "month",
+    "day_of_year",
+    "is_weekend",
+    "is_holiday",
+    "lag_1",
+    "lag_7",
+    "sum_7",
+    "sum_30",
+    "sum_90",
+    "trend_7_30",
+    "share_theft",
+    "share_battery",
+    "share_criminal_damage",
+    "share_narcotics",
+    "share_assault",
+    "share_domestic",
+    "covid"
+  ],
+  "target": "count",
+  "train_years": [
+    2021,
+    2025
+  ],
+  "quick_test": false
+}

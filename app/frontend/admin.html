@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model administration</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23e6550d'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="admin">
+<header class="top">
+  <div class="brand"><h1>Model administration</h1><p class="sub">Accuracy, retraining requests and model versions</p></div>
+  <a href="/">Back to the map</a>
+</header>
+<main class="adminwrap">
+  <div class="banner" id="banner"></div>
+  <div class="stats" id="stats"></div>
+  <section class="card">
+    <h2>Retraining requests</h2>
+    <table class="tbl"><thead><tr><th>#</th><th>Created</th><th>Reason</th><th>Status</th><th>New model</th><th></th></tr></thead><tbody id="jobs"></tbody></table>
+    <p><button class="btn plain" id="ask">Request retraining</button></p>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+  <section class="card">
+    <h2>Old and new model on the same unseen days</h2>
+    <div id="compare"></div>
+  </section>
+  <section class="card">
+    <h2>Model versions</h2>
+    <table class="tbl"><thead><tr><th>Version</th><th>Saved</th><th>Training days</th><th></th></tr></thead><tbody id="models"></tbody></table>
+  </section>
+</main>
+<script src="/static/admin.js"></script>
+</body>
+</html>

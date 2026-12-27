@@ -1,0 +1,3 @@
+test limit 2.20 -> alert True ['The 28-day error is 2.26, above the limit of 2.2.']
+automatic request: [{'id': 2, 'status': 'waiting', 'source': 'automatic', 'reason': 'The 28-day error is 2.26, above the limit of 2.2.'}]
+second check, still one request: 1

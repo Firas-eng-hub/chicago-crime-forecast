@@ -1,0 +1,46 @@
+# The online worker. Every hour: new crime data, forecast, accuracy check, and training if an administrator approved it.
+# The first step asks the website if there is work, so most rounds end after a few seconds.
+name: Online data and retraining
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: online
+  cancel-in-progress: false
+
+jobs:
+  worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - name: Is there work?
+        id: check
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          answer=$(curl -s --max-time 90 "$SITE_URL/api/health" || true)
+          echo "$answer"
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && echo "$answer" | grep -q '"work":false'; then echo "run=no" >> "$GITHUB_OUTPUT"; else echo "run=yes" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.run == 'yes'
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.run == 'yes'
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pipeline/requirements-online.txt
+      - run: pip install -q -r pipeline/requirements-online.txt
+        if: steps.check.outputs.run == 'yes'
+      - name: One round
+        if: steps.check.outputs.run == 'yes'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_SLUG: crime-forecast-retraining-online
+        run: python -u pipeline/online.py

@@ -1,0 +1,24 @@
+{'date': '2026-12-17', 'kind': 'backtest', 'steps_ahead': 0, 'first_date': '2026-09-08', 'forecast_date': '2026-12-18', 'last_date': '2027-01-31', 'latest_data': '2026-12-17', 'city_predicted': 555.3, 'city_actual': 513.0, 'mae': 2.2816146875638337, 'baseline_mae': 2.675324675324675, 'top10_hits': 8}
+{'area': 1, 'name': 'Rogers Park', 'predicted': 8.575, 'baseline': 9.0, 'rank': 25, 'hotspot': False, 'actual': 6.0}
+mae 2.2815454545454545 over 45 under 32 within2 42
+P Austin 29.415 19.0
+P Near North Side 25.975 21.0
+P South Shore 20.978 17.0
+P Near West Side 18.734 26.0
+P Loop 18.225 27.0
+P West Town 16.343 11.0
+P Auburn Gresham 15.205 12.0
+P Greater Grand Crossing 14.795 15.0
+P North Lawndale 14.358 17.0
+P Humboldt Park 13.686 14.0
+actual top [('Loop', 27.0), ('Near West Side', 26.0), ('Near North Side', 21.0), ('Austin', 19.0), ('Logan Square', 17.0), ('North Lawndale', 17.0), ('South Shore', 17.0), ('Greater Grand Crossing', 15.0), ('Humboldt Park', 14.0), ('South Lawndale', 14.0), ('Lake View', 13.0), ('Roseland', 13.0)]
+E Austin 29.415 19.0 10.4
+E Loop 18.225 27.0 -8.8
+E Near West Side 18.734 26.0 -7.3
+E New City 9.8 3.0 6.8
+E Logan Square 11.257 17.0 -5.7
+E South Lawndale 8.524 14.0 -5.5
+2026-12-16 557.6 495.0 2.0488564347576883
+2026-12-15 557.8 466.0 1.9110876348805348
+2026-12-14 566.7 472.0 2.319850247593941
+2026-12-13 568.0 524.0 2.460035578134124

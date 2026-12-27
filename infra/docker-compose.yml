@@ -1,0 +1,64 @@
+# One Elasticsearch node + Kibana + Filebeat, sized for a machine with about 5 GB of memory.
+# Everything listens on 127.0.0.1 only. Secrets come from infra/.env (created by infra/setup.py).
+name: chicago-crime
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:9.3.2
+    environment:
+      - node.name=es01
+      - cluster.name=chicago-crime
+      - discovery.type=single-node
+      - ELASTIC_PASSWORD=${ELASTIC_PASSWORD}
+      - xpack.security.enabled=true
+      - xpack.security.http.ssl.enabled=false      # only reachable from this machine
+      - xpack.ml.enabled=false                     # saves memory, not used
+      - cluster.routing.allocation.disk.watermark.low=2gb          # the defaults (85/90/95%) would block a nearly full disk
+      - cluster.routing.allocation.disk.watermark.high=1gb
+      - cluster.routing.allocation.disk.watermark.flood_stage=500mb
+      - ES_JAVA_OPTS=-Xms768m -Xmx768m
+    mem_limit: 1500m
+    ulimits: { nofile: 65536 }
+    ports: ["127.0.0.1:9200:9200"]
+    volumes: ["esdata:/usr/share/elasticsearch/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null -w '%{http_code}' http://localhost:9200 | grep -q 401"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:9.3.2
+    depends_on: { elasticsearch: { condition: service_healthy } }
+    environment:
+      - ELASTICSEARCH_HOSTS=http://elasticsearch:9200
+      - ELASTICSEARCH_USERNAME=kibana_system
+      - ELASTICSEARCH_PASSWORD=${KIBANA_PASSWORD}
+      - XPACK_SECURITY_ENCRYPTIONKEY=${KIBANA_KEY_1}
+      - XPACK_ENCRYPTEDSAVEDOBJECTS_ENCRYPTIONKEY=${KIBANA_KEY_2}
+      - XPACK_REPORTING_ENCRYPTIONKEY=${KIBANA_KEY_3}
+      - TELEMETRY_OPTIN=false
+      - TELEMETRY_ALLOWCHANGINGOPTINSTATUS=false
+      - XPACK_FLEET_ENABLED=false
+      - NODE_OPTIONS=--max-old-space-size=900
+    mem_limit: 1300m
+    ports: ["127.0.0.1:5601:5601"]
+    restart: unless-stopped
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:9.3.2
+    depends_on: { elasticsearch: { condition: service_healthy } }
+    user: root      # only to read the log files of the host user; the folder is mounted read-only
+    command: ["-e", "--strict.perms=false"]
+    environment:
+      - FILEBEAT_PASSWORD=${FILEBEAT_PASSWORD}
+    mem_limit: 200m
+    volumes:
+      - ./filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - ../app/backend/logs:/logs:ro
+      - filebeatdata:/usr/share/filebeat/data      # remembers what was already sent
+    restart: unless-stopped
+
+volumes:
+  esdata:
+  filebeatdata:

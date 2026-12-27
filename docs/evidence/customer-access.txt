@@ -1,0 +1,9 @@
+ok   customer: read crimes                      -> 200
+ok   customer: read predictions                 -> 200
+ok   customer: read usage of other customers    -> 403
+ok   customer: read app logs                    -> 403
+ok   customer: read model metrics               -> 403
+ok   customer: delete a crime                   -> 403
+ok   customer: open the customer dashboard      -> 200, 1 dashboards
+ok   customer: list the team dashboards         -> 200, 0 dashboards
+no account: 401 from Elasticsearch, 401 from the app

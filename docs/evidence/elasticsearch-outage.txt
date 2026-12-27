@@ -1,0 +1,5 @@
+events of this session in Elasticsearch before: 1
+Elasticsearch stopped
+20 events sent to the app, answers: [204] | forecast while it is stopped: 200
+Elasticsearch started again
+events of this session in Elasticsearch after 22 s: 21 (1 login + 20 events = 21) ok
