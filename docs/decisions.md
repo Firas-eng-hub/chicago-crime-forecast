@@ -111,3 +111,8 @@ Each decision has the reason and what we gave up. Newest work is described step 
 ## 23. Reports at exactly midnight are left out of the busy hours
 - **Decision:** crimes filed at exactly 00:00 are not counted in the hours. They still count everywhere else.
 - **Why:** they were 8,190 of the 15,206 crimes between midnight and 1 am, against 7,631 for the whole next hour. An unknown time is often recorded as midnight, and it would look like a false peak.
+
+## 24. Show a button only when it works
+- **Decision:** *Really reported* and *Model error* appear only on past days.
+- **Why:** a greyed button raises a question without answering it. The switch to past days says where the real counts are, and until which day they are known.
+- **Cost:** a visitor who never opens past days does not see these two views. The third tip points to them.

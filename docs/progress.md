@@ -13,10 +13,11 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 | 5 | Kibana dashboards (W7) | Done |
 | 6 | Retraining with approval | Done, **your decision on the new model is open** |
 | 7 | New design of the app | Done |
-| 8 | Tests and proof | Done, 35 tests pass |
+| 8 | Tests and proof | Done, 36 tests pass |
 | 9 | Report | Done, French, PDF and LaTeX (not in the repository) |
 | 10 | GitHub and the public website | Done, **https://chicago-crime-forecast.vercel.app** |
 | 11 | Website: unusual areas, my areas, busy hours | Done |
+| 12 | Website: easier to understand and use | Done |
 | – | Spark (W4) and Elasticsearch (W6) on several machines | **Not done**: one machine |
 
 ## Step 0. Starting point
@@ -112,7 +113,7 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 
 | Test | Result | Evidence |
 |---|---|---|
-| Automatic tests of the app and the pipeline | 26 + 6 passed, and 3 for the online mode | [tests.txt](evidence/tests.txt) |
+| Automatic tests of the app and the pipeline | 27 + 6 passed, and 3 for the online mode | [tests.txt](evidence/tests.txt) |
 | The limited Kibana account (`customer`) reads crimes but not usage, logs or model data, and cannot delete | all as expected | [customer-access.txt](evidence/customer-access.txt) |
 | Elasticsearch stopped, 20 events sent | the app kept working, all 20 arrived later | [elasticsearch-outage.txt](evidence/elasticsearch-outage.txt) |
 | Alert, on a copy, with the limit lowered to 2.20 on purpose | alert shown, one request created, no second one | [alert-test.txt](evidence/alert-test.txt) |
@@ -157,6 +158,24 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 ![One area with its busy hours](screenshots/16-app-hours.png)
 
 ![My areas on a phone](screenshots/17-app-my-areas-phone.png)
+
+## Step 12. Website: easier to understand and use
+- **Starting point:** "Actual" and "Error" were greyed out on future days and nothing said why. Past days could only be reached with a small date field.
+- **What changed:**
+  1. Buttons that cannot work are hidden instead of greyed out.
+  2. A **Past days / Coming days** switch. Past days show what was expected and what was reported, day by day and week by week. Choosing a date also moves the strip to that date.
+  3. Clear names: *Expected*, *Compared with usual*, *Really reported*, *Model error*, with one line that explains the active view.
+  4. Side panel: headline, ten areas to watch, then My areas. As soon as an area is saved, My areas moves above the ten areas.
+  5. Three tips on the first visit. They can be closed, do not come back, and can be opened again at the bottom of the panel.
+  6. Bigger days, month names, and a line where a new month starts.
+- **Also fixed:** a slow answer for an earlier date can no longer replace the date chosen last.
+- **Checked:** desktop at 1024, 1280, 1440 and 1920 pixels wide, and a phone, without errors.
+
+![First visit](screenshots/18-ui-first-visit.png)
+
+![Past days with the model error](screenshots/19-ui-past-days.png)
+
+![Past days on a phone](screenshots/20-ui-phone.png)
 
 ## What is not done
 - **Week 4 (Spark on several machines):** not started.

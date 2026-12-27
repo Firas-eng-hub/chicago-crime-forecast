@@ -4,7 +4,7 @@ Forecasts the number of reported crimes per day in each of Chicago's 77 communit
 
 **Live: https://chicago-crime-forecast.vercel.app** (no account needed)
 
-![The app](docs/screenshots/02-app.png)
+![The app](docs/screenshots/19-ui-past-days.png)
 
 - **Model:** Spark MLlib Random Forest, 200 trees, 18 features. Average error: 2.41 crimes per area and day on January to August 2026, against 3.29 for "same day last week".
 - **Data:** [Crimes - 2001 to Present](https://data.cityofchicago.org/Public-Safety/Crimes-2001-to-Present/ijzp-q8t2), City of Chicago, 7 to 10 days late.
