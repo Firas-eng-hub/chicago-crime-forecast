@@ -80,6 +80,8 @@ Each decision has the reason and what we gave up. Newest work is described step 
 - **Why:** you want anyone to see it. Without the second rule, any visitor could start trainings or change the model.
 - **Details:** visitors are not recorded as app users. The host still keeps its normal technical logs.
 
+- **Updates:** the GitHub repository is linked to Vercel, so each push to `main` publishes the website. Data and model changes need no push: they go through the database.
+
 ## 18. Elasticsearch is not hosted
 - **Decision:** Elasticsearch and Kibana stay on the local machine.
 - **Why:** neither the website nor the retraining reads from them. They hold logs and dashboards. Hosting them would add a paid server and change nothing on the website.

@@ -156,7 +156,7 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 ./start.sh        # app: http://localhost:8765   Kibana: http://localhost:5601
 app/backend/.venv/bin/python tools/demo_traffic.py 5     # 5 minutes of marked test traffic
 ```
-Online: https://chicago-crime-forecast.vercel.app, administrator account in `.env.online` (only on this machine). New version of the website: `npx vercel deploy --prod`.
+Online: https://chicago-crime-forecast.vercel.app, administrator account in `.env.online` (only on this machine). New version of the website: push to `main`, Vercel publishes it by itself.
 Local app passwords: `app/backend/data/demo_accounts.json`. Kibana passwords: `infra/.env`.
 
 **Demo in five minutes:** sign in as `analyst`, press play, open Austin, choose 12 December and *Error*. Start the test traffic and show the usage dashboard moving. Sign in as `admin` and show the open decision.
