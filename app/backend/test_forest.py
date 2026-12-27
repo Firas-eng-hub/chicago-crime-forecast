@@ -8,11 +8,14 @@ import glob
 from forest import SparkForest
 
 MODEL_DIR = os.path.join(os.path.dirname(__file__), "..", "model")
+SPARK_FILES = glob.glob(os.path.join(MODEL_DIR, "data", "*.parquet"))       # not in the repository (47 MB)
 
 
 @pytest.fixture(scope="module")
 def forest():
-    return SparkForest(MODEL_DIR)
+    if SPARK_FILES:
+        return SparkForest(MODEL_DIR)
+    return SparkForest.from_npz(os.path.join(MODEL_DIR, "forest.npz"))
 
 
 def test_structure(forest):
@@ -32,6 +35,15 @@ def naive_predict(rows_by_tree, x):
     return float(np.mean(outs))
 
 
+@pytest.mark.skipif(not SPARK_FILES, reason="the Spark folder is not here")
+def test_compact_copy_is_identical(forest):
+    compact = SparkForest.from_npz(os.path.join(MODEL_DIR, "forest.npz"))
+    for k in SparkForest.ARRAYS:
+        np.testing.assert_array_equal(getattr(compact, k), getattr(forest, k))
+    assert compact.info == forest.info and compact.max_depth == forest.max_depth
+
+
+@pytest.mark.skipif(not SPARK_FILES, reason="the Spark folder is not here")
 def test_matches_naive_walk(forest):
     table = pq.read_table(glob.glob(os.path.join(MODEL_DIR, "data", "*.parquet")), columns=["treeID", "nodeData"])
     trees = {}

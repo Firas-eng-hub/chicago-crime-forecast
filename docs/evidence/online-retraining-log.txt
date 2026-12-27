@@ -1,0 +1,49 @@
+# GitHub Actions run 52093011107: retraining requested and approved on https://chicago-crime-forecast.vercel.app/admin
+[2026-12-27T10:12:02] data until 2026-12-17, model rf-2021-2025, 0 new forecasts saved
+[2026-12-27T10:12:07] check: MAE 2.263, 28-day average 2.311, alert False []
+{"@timestamp": "2026-12-27T10:12:09.659Z", "kind": "retraining", "level": "info", "action": "training", "job": 1}
+50,000 rows (last id 14394235)
+67,548 rows (last id 14427154)
+[2026-12-27T10:12:15] training table: 140,602 rows, 2021-10-28 to 2026-10-27
+[2026-12-27T10:12:48] Kernel version 1 successfully pushed.  Please check progress at https://www.kaggle.com/code/mohamedfirasberriri/crime-forecast-retraining-online
+[2026-12-27T10:19:23] Kaggle run finished after 396 s
+[2026-12-27T10:19:28] numpy reader against Spark's own predictions, 500 rows: largest difference 3.20e-14
+[2026-12-27T10:19:36] model saved in the database: 12.6 MB
+[2026-12-27T10:19:38] {
+ "from": "2026-10-28",
+ "to": "2026-12-17",
+ "days": 51,
+ "rows": [
+  {
+   "name": "New: rf-to-2026-10-27",
+   "mae": 2.2789900309046494,
+   "rmse": 3.083936278233085,
+   "top10_hit_rate": 0.7470588235294117
+  },
+  {
+   "name": "In use: rf-2021-2025",
+   "mae": 2.283411995175021,
+   "rmse": 3.096662035571044,
+   "top10_hit_rate": 0.7450980392156863
+  },
+  {
+   "name": "28-day average",
+   "mae": 2.3337789661319075,
+   "rmse": 3.18247937484082,
+   "top10_hit_rate": 0.7294117647058824
+  },
+  {
+   "name": "Same day last week",
+   "mae": 3.088871912401324,
+   "rmse": 4.228692900477585,
+   "top10_hit_rate": 0.6588235294117647
+  }
+ ],
+ "gain_pct": 0.19365599724078011,
+ "verdict": "The new model's error is 0.19% lower than the current one. That is less than 1%, so the two are practically equal: there is no need to switch.",
+ "spark_check": {
+  "rows": 500,
+  "max_difference": 3.197442310920451e-14
+ }
+}
+{"@timestamp": "2026-12-27T10:19:39.434Z", "kind": "retraining", "level": "info", "action": "trained", "job": 1, "model_version": "rf-to-2026-10-27"}

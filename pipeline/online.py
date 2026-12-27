@@ -52,6 +52,16 @@ def update(store, data):
     log(f"data until {data.end}, model {version}, {saved} new forecasts saved")
 
 
+def prepare_switch(store, data):
+    """Computes the forecast of the other recent models too, so that switching on the admin page is instant."""
+    for row in store.all("SELECT version FROM models ORDER BY created_at DESC LIMIT 3"):
+        version = row["version"]
+        fc = Forecaster(load(store, version), data, on_rebuild=lambda f, v=version: store.put_file(snapshot_name(v), f.snapshot()),
+                        find_saved=lambda v=version: store.get_file(snapshot_name(v)))
+        fc.ensure()
+        log(f"forecast ready for {version}")
+
+
 def main(argv):
     store = open_store()
     if not store.online:
@@ -65,6 +75,7 @@ def main(argv):
     health = evaluate(store, data)
     log(f"check: MAE {health['mae']:.3f}, 28-day average {health['mae_mean28']:.3f}, alert {health['alert']} {health['reasons']}")
     train_approved(store)
+    prepare_switch(store, data)
 
 
 if __name__ == "__main__":

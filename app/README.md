@@ -5,7 +5,7 @@ Chicago's 77 community areas, with live history from the City of Chicago open da
 
 ```
 app/
-  model/      the unzipped spark_final_model (Spark format, untouched)
+  model/      forest.npz: the model as one file. On the local machine also the unzipped spark_final_model
   backend/    FastAPI: API + serves the frontend
   models/     newer versions made by retraining
   frontend/   plain HTML/JS (MapLibre 3D map, Chart.js), no build step
@@ -22,6 +22,8 @@ Open http://localhost:8765 (app) or http://localhost:8765/docs (API docs). Every
 With Elasticsearch, Kibana and the worker: `./start.sh` in the project folder.
 The first start downloads about 200 days of crime counts and the area boundaries (~20 s), then caches them in `backend/cache/`.
 The data is refreshed every 6 hours. If the portal is down, the cached copy is used.
+
+Online version (Postgres, public view): `api/index.py`, `online_data.py` and `pipeline/online.py`; see `docs/progress.md`, step 10.
 
 Tests: `.venv/bin/python -m pytest -q` (no network needed).
 

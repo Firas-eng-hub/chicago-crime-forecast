@@ -1,0 +1,16 @@
+# Checks on the live website, without an account, 27 December 2026
+200  0.429567 s  GET /api/health
+200  0.296005 s  GET /
+200  0.297058 s  GET /api/forecast
+200  0.323410 s  GET /api/forecast/multi?days=38
+200  0.263225 s  GET /api/backtest
+200  0.304458 s  GET /api/areas/25/history
+401  0.297346 s  GET /api/admin/status
+303  0.259606 s  GET /admin
+404  0.284440 s  GET /.env.online
+401  0.288210 s  POST /api/admin/jobs
+401  0.322860 s  POST /api/admin/jobs/1/approve
+401  0.305310 s  POST /api/admin/jobs/1/reject
+401  2.309115 s  POST /api/admin/models/rf-to-2026-10-27/activate
+401  0.270812 s  POST /api/refresh
+{"status":"ok","model_trees":200,"model_version":"rf-2021-2025","data_from":"2026-06-10","last_complete_day":"2026-12-17","forecast_day":"2026-12-18","fetched_at":"2026-12-27T10:06:23","refresh_error":null,"work":false}

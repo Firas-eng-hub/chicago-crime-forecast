@@ -13,8 +13,9 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 | 5 | Kibana dashboards (W7) | Done |
 | 6 | Retraining with approval | Done, **your decision on the new model is open** |
 | 7 | New design of the app | Done |
-| 8 | Tests and proof | Done, 29 tests pass |
-| 9 | Report | Done, French, PDF and LaTeX |
+| 8 | Tests and proof | Done, 33 tests pass |
+| 9 | Report | Done, French, PDF and LaTeX (not in the repository) |
+| 10 | GitHub and the public website | Done, **https://chicago-crime-forecast.vercel.app** |
 | – | Spark (W4) and Elasticsearch (W6) on several machines | **Not done**: one machine |
 
 ## Step 0. Starting point
@@ -109,7 +110,7 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 
 | Test | Result | Evidence |
 |---|---|---|
-| Automatic tests of the app and the pipeline | 23 + 6 passed | [tests.txt](evidence/tests.txt) |
+| Automatic tests of the app and the pipeline | 24 + 6 passed, and 3 for the online mode | [tests.txt](evidence/tests.txt) |
 | The customer account reads crimes but not usage, logs or model data, and cannot delete | all as expected | [customer-access.txt](evidence/customer-access.txt) |
 | Elasticsearch stopped, 20 events sent | the app kept working, all 20 arrived later | [elasticsearch-outage.txt](evidence/elasticsearch-outage.txt) |
 | Alert, on a copy, with the limit lowered to 2.20 on purpose | alert shown, one request created, no second one | [alert-test.txt](evidence/alert-test.txt) |
@@ -119,21 +120,43 @@ The reasons are in [decisions.md](decisions.md). Weeks 2 and 3 are in [../progre
 ![Alert test on a copy, with a lowered limit](screenshots/10-admin-alert-test.png)
 
 ## Step 9. Report
-- **What:** [Rapport_Chicago_Crime.pdf](../report/Rapport_Chicago_Crime.pdf), in French, on the model of the microservices report.
+- **What:** `report/Rapport_Chicago_Crime.pdf` (only on this machine), in French, on the model of the microservices report.
 - **How:** LaTeX in `report/latex/`, compiled here with Tectonic 0.17.0 (kept outside the project). `report/chicago-crime-rapport-latex.zip` can be uploaded to Overleaf; that was not tested.
+
+## Step 10. GitHub and the public website
+- **What:** the project is on GitHub (public, without the report) and the website is on Vercel. Anyone can open it. Administration still needs an account.
+- **How:**
+  1. The app now runs on two databases: SQLite here, Postgres (Neon, free plan) online. The code is the same (`app/backend/store.py`).
+  2. The Spark model was copied to one 12.7 MB file, `app/model/forest.npz`. Every tree value is identical to the Spark files (a test checks it).
+  3. GitHub Actions replaces the local worker: `.github/workflows/online.yml` starts every hour and runs `pipeline/online.py` when there is work.
+  4. Spark training still runs on Kaggle, in a second private notebook, so the local and the online training never collide.
+- **Result:** the website gives the same forecast as the local app (561.6 crimes for 18 December).
+- **Retraining tested online, from start to finish:** request and approval on the website, training on 140,602 rows (396 s on Kaggle), comparison, model saved. The result is the same as in step 6: 0.19% better, so no need to switch. **The old model is still in use online. The decision is yours**, on the online administration page.
+- **Checked before publishing:** 20 passwords, keys and addresses were searched in all files of the repository. None was found.
+- **Evidence:** [access without an account](evidence/online-access.txt), [online training log](evidence/online-retraining-log.txt) and:
+
+![The public website](screenshots/11-online-visitor.png)
+
+![Retraining request online](screenshots/12-online-request.png)
+
+![New model waiting for a decision, online](screenshots/13-online-trained.png)
+
+![The website on a phone](screenshots/14-online-phone.png)
 
 ## What is not done
 - **Week 4 (Spark on several machines):** not started.
 - **Week 6 (several machines):** skipped by your choice. Check that your teacher accepts it.
 - **Real customers:** all organizations are demo names, and most usage is simulated.
 - **Saved forecasts against reality:** the first saved forecast is from 27 December 2026, so its real counts will only appear when the portal publishes them. Until then, accuracy by days ahead comes from replayed forecasts.
-- **Online use:** everything runs on this machine without HTTPS. Selling it needs a server, HTTPS, backups and a legal check of the police use case.
+- **Elasticsearch and Kibana online:** they stay on this machine (decision 18). The usage of the public website is therefore not in the dashboards.
+- **Selling it:** the website is a demo on free plans. A real customer needs guaranteed service, tested backups and a legal check of the police use case.
 
 ## How to run it
 ```bash
 ./start.sh        # app: http://localhost:8765   Kibana: http://localhost:5601
 app/backend/.venv/bin/python tools/demo_traffic.py 5     # 5 minutes of marked test traffic
 ```
-App passwords: `app/backend/data/demo_accounts.json`. Kibana passwords: `infra/.env`.
+Online: https://chicago-crime-forecast.vercel.app, administrator account in `.env.online` (only on this machine). New version of the website: `npx vercel deploy --prod`.
+Local app passwords: `app/backend/data/demo_accounts.json`. Kibana passwords: `infra/.env`.
 
 **Demo in five minutes:** sign in as `analyst`, press play, open Austin, choose 12 December and *Error*. Start the test traffic and show the usage dashboard moving. Sign in as `admin` and show the open decision.

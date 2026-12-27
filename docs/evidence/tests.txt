@@ -1,31 +1,39 @@
-test_api.py::test_health PASSED
-test_api.py::test_forecast PASSED
-test_api.py::test_backtest_day_and_bad_dates PASSED
-test_api.py::test_multi_history_backtest PASSED
-test_api.py::test_projection_today_and_week PASSED
-test_api.py::test_predict PASSED
-test_api.py::test_login_is_required PASSED
-test_api.py::test_every_data_route_is_protected PASSED
-test_api.py::test_customer_cannot_administrate PASSED
-test_api.py::test_wrong_passwords_lock_the_name PASSED
-test_api.py::test_logout PASSED
-test_api.py::test_events_and_request_logs PASSED
-test_api.py::test_forecast_reaches_45_days_and_is_saved PASSED
-test_api.py::test_retraining_needs_two_decisions PASSED
-test_features.py::test_history_features_by_hand PASSED
-test_features.py::test_time_features PASSED
-test_features.py::test_empty_area_defaults PASSED
-test_features.py::test_holidays_match_pandas_calendar PASSED
-test_features.py::test_needs_90_days PASSED
-test_features.py::test_vector_order PASSED
-test_forest.py::test_structure PASSED
-test_forest.py::test_matches_naive_walk PASSED
-test_forest.py::test_busy_area_higher_than_quiet_area PASSED
-======================== 23 passed in 114.98s (0:01:54) ========================
-pipeline/test_pipeline.py::test_fast_features_equal_the_app_features PASSED
-pipeline/test_pipeline.py::test_features_never_use_the_predicted_day PASSED
-pipeline/test_pipeline.py::test_simple_rules_use_only_known_days PASSED
-pipeline/test_pipeline.py::test_scores_and_top PASSED
-pipeline/test_pipeline.py::test_alert_rules PASSED
-pipeline/test_pipeline.py::test_verdict_ignores_differences_under_one_percent PASSED
-============================== 6 passed in 1.59s ===============================
+test_api.py::test_health PASSED                                          [  3%]
+test_api.py::test_forecast PASSED                                        [  7%]
+test_api.py::test_backtest_day_and_bad_dates PASSED                      [ 11%]
+test_api.py::test_multi_history_backtest PASSED                          [ 14%]
+test_api.py::test_projection_today_and_week PASSED                       [ 18%]
+test_api.py::test_predict PASSED                                         [ 22%]
+test_api.py::test_login_is_required PASSED                               [ 25%]
+test_api.py::test_every_data_route_is_protected PASSED                   [ 29%]
+test_api.py::test_customer_cannot_administrate PASSED                    [ 33%]
+test_api.py::test_wrong_passwords_lock_the_name PASSED                   [ 37%]
+test_api.py::test_logout PASSED                                          [ 40%]
+test_api.py::test_events_and_request_logs PASSED                         [ 44%]
+test_api.py::test_forecast_reaches_45_days_and_is_saved PASSED           [ 48%]
+test_api.py::test_retraining_needs_two_decisions PASSED                  [ 51%]
+test_features.py::test_history_features_by_hand PASSED                   [ 55%]
+test_features.py::test_time_features PASSED                              [ 59%]
+test_features.py::test_empty_area_defaults PASSED                        [ 62%]
+test_features.py::test_holidays_match_pandas_calendar PASSED             [ 66%]
+test_features.py::test_needs_90_days PASSED                              [ 70%]
+test_features.py::test_vector_order PASSED                               [ 74%]
+test_forest.py::test_structure PASSED                                    [ 77%]
+test_forest.py::test_compact_copy_is_identical PASSED                    [ 81%]
+test_forest.py::test_matches_naive_walk PASSED                           [ 85%]
+test_forest.py::test_busy_area_higher_than_quiet_area PASSED             [ 88%]
+test_online.py::test_visitors_see_the_forecast_but_not_the_administration SKIPPED [ 92%]
+test_online.py::test_saved_result_equals_a_new_calculation SKIPPED (...) [ 96%]
+test_online.py::test_retraining_and_switch SKIPPED (TEST_DATABASE_UR...) [100%]
+======================== 24 passed, 3 skipped in 20.88s ========================
+test_online.py::test_visitors_see_the_forecast_but_not_the_administration PASSED [ 33%]
+test_online.py::test_saved_result_equals_a_new_calculation PASSED        [ 66%]
+test_online.py::test_retraining_and_switch PASSED                        [100%]
+============================== 3 passed in 30.69s ==============================
+../../pipeline/test_pipeline.py::test_fast_features_equal_the_app_features PASSED [ 16%]
+../../pipeline/test_pipeline.py::test_features_never_use_the_predicted_day PASSED [ 33%]
+../../pipeline/test_pipeline.py::test_simple_rules_use_only_known_days PASSED [ 50%]
+../../pipeline/test_pipeline.py::test_scores_and_top PASSED              [ 66%]
+../../pipeline/test_pipeline.py::test_alert_rules PASSED                 [ 83%]
+../../pipeline/test_pipeline.py::test_verdict_ignores_differences_under_one_percent PASSED [100%]
+============================== 6 passed in 0.87s ===============================

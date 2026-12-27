@@ -74,3 +74,27 @@ Each decision has the reason and what we gave up. Newest work is described step 
 - **Decision:** a LaTeX report in French, built like `agentbazaar/report`: cover, summary, linked chapters, needs checked at the end, glossary, commands, sources. It covers the whole project, weeks 2 to 7.
 - **Why:** you pointed to that report, and your two latest course reports are in French.
 - **Cost:** the first draft in English was replaced. The names and the class are set at the top of `report/latex/preambule.tex`; empty fields are not printed.
+
+## 17. Website on Vercel, open to everybody
+- **Decision:** visitors see the forecast without an account. Only administrators sign in, to approve a training or change the model.
+- **Why:** you want anyone to see it. Without the second rule, any visitor could start trainings or change the model.
+- **Details:** visitors are not recorded as app users. The host still keeps its normal technical logs.
+
+## 18. Elasticsearch is not hosted
+- **Decision:** Elasticsearch and Kibana stay on the local machine.
+- **Why:** neither the website nor the retraining reads from them. They hold logs and dashboards. Hosting them would add a paid server and change nothing on the website.
+- **Cost:** the usage of the public website does not appear in Kibana.
+
+## 19. GitHub Actions as online worker
+- **Decision:** a job starts every hour. It first asks the website if there is work and stops after a few seconds if not.
+- **Why:** Vercel cannot run a program all the time. This is free and uses the same Python code as the local worker.
+- **Cost:** an approved training starts within about an hour, not at once. GitHub also stops scheduled jobs in a public repository after 60 days without activity; they are switched on again on the Actions page.
+
+## 20. Results are computed once and saved
+- **Decision:** the job saves the finished forecast in the database, and the website only reads it.
+- **Why:** computing it takes about 9 seconds here. A visitor would wait that long each time Vercel starts a new copy of the site.
+
+## 21. What is in the repository
+- **Decision:** public repository, without the report, the secrets, the raw data and the Spark folders (47 MB each).
+- **Why:** you asked for this for the report and the visibility. The compact model and the daily counts (0.5 MB) are enough to run and retrain.
+- **Safety:** the database address and the Kaggle token are encrypted GitHub secrets. The job runs only on a schedule or when the owner starts it, so a copy of the repository cannot read them.

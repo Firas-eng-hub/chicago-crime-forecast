@@ -23,7 +23,8 @@ Files in this folder:
 - `progress.md`: this file.
 - `spark_final_model.zip`: the final Spark model (Random Forest), downloaded from Kaggle.
 - `docs/`: steps, decisions, screenshots and test outputs of the latest work.
-- `report/`: the report (PDF and LaTeX).
+- `report/`: the report (PDF and LaTeX), only on the local machine.
+- `api/`, `vercel.json`, `.github/`: the public website (https://chicago-crime-forecast.vercel.app) and its hourly job.
 - `infra/`, `pipeline/`, `tools/`, `start.sh`: Elasticsearch and Kibana, data and retraining, demo traffic, start command.
 - `app/`: the web app that uses the model (backend, API, frontend), see the section at the end.
 
