@@ -25,16 +25,31 @@
     <p id="dayKind" class="kind"></p>
   </section>
 
+  <section id="mine">
+    <h2>My areas</h2>
+    <label class="find"><span class="sr">Search for an area</span><input type="search" id="find" placeholder="Search for an area" autocomplete="off" spellcheck="false"></label>
+    <ul id="found" class="rows" aria-live="polite" hidden></ul>
+    <ul id="saved" class="rows"></ul>
+    <p id="savedHint" class="kind">Search for an area and press its star to keep it here. The choice stays in this browser.</p>
+  </section>
+
   <section id="hotspots">
-    <h2>Ten areas to watch</h2>
+    <h2 id="listTitle">Ten areas to watch</h2>
+    <p id="listNote" class="kind" hidden></p>
     <ol id="ranking" class="ranking"></ol>
   </section>
 
   <section id="area" hidden>
-    <button id="closeArea" class="link">Back to the ten areas</button>
-    <h2 id="areaTitle" class="areatitle"></h2>
+    <button id="closeArea" class="link">Back to all areas</button>
+    <div class="areahead"><h2 id="areaTitle" class="areatitle"></h2><button id="areaStar" class="star"></button></div>
     <p id="areaLine" class="kind"></p>
     <div class="chartbox"><canvas id="areaChart" role="img" aria-label="Actual and predicted crimes over the last 90 days"></canvas></div>
+    <div id="hours" hidden>
+      <h2>Busy hours</h2>
+      <p id="hoursLine" class="kind"></p>
+      <div class="hoursbox"><canvas id="hoursChart" role="img" aria-label="Share of reported crimes by hour"></canvas></div>
+      <p id="hoursNote" class="foot"></p>
+    </div>
     <details><summary>Numbers behind this forecast</summary><table class="tbl small" id="featTable"></table></details>
   </section>
 
@@ -80,7 +95,7 @@
   <div class="days" id="days"></div>
   <div class="deckside">
     <div class="seg" id="range"><button data-r="week">Week</button><button data-r="month" class="on">Month</button></div>
-    <div class="seg" id="metric"><button data-m="predicted" class="on">Predicted</button><button data-m="actual">Actual</button><button data-m="error">Error</button></div>
+    <div class="seg" id="metric"><button data-m="predicted" class="on">Predicted</button><button data-m="usual">Unusual</button><button data-m="actual">Actual</button><button data-m="error">Error</button></div>
   </div>
 </section>
 <p id="fatal" class="fatal" role="alert" hidden></p>

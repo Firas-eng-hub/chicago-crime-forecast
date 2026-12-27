@@ -189,3 +189,30 @@ def test_retraining_needs_two_decisions(client):
     assert store.one("SELECT status FROM jobs WHERE id = ?", (job["id"],))["status"] == "activated"
     assert client.post("/api/admin/models/rf-2021-2025/activate").status_code == 200               # rollback
     assert client.post("/api/admin/models/nope/activate").status_code == 404
+
+
+def test_usual_level(client):
+    r = client.get("/api/forecast").json()
+    assert abs(sum(a["usual"] for a in r["areas"]) - r["city_usual"]) < 0.2
+    import main
+    counts, data = main.state["data"].counts, main.state["data"]
+    assert r["areas"][24]["usual"] == round(float(counts[24, -28:, 0].mean()), 3)
+    past = client.get(f"/api/forecast?date={r['first_date']}").json()             # a past day: only the days before it
+    i = data.day_index(dt.date.fromisoformat(r["first_date"]))
+    assert past["areas"][24]["usual"] == round(float(counts[24, i - 28:i, 0].mean()), 3)
+    assert len(client.get("/api/forecast/multi?days=3").json()["usual"]) == 77
+
+
+def test_busy_hours(client):
+    import hours
+    import main
+    assert client.get("/api/areas/25/hours").status_code == 404                   # nothing downloaded yet
+    rows = [{"community_area": str(a), "dow": str(d), "hour": str(h), "n": "50" if 16 <= h < 20 and d in (0, 6) else "10"}
+            for a in (24, 25) for d in range(7) for h in range(24)] + [{"community_area": "0", "dow": "1", "hour": "1", "n": "5"}]
+    store, last = main.state["store"], main.state["data"].end
+    assert hours.refresh(store, last, lambda a, b: rows) and not hours.refresh(store, last, lambda a, b: 1 / 0)     # still fresh
+    saturday = client.get("/api/areas/25/hours?date=2026-12-26").json()
+    assert saturday["days"] == "weekend" and saturday["busiest"]["from"] == 16 and saturday["busiest"]["to"] == 20
+    assert abs(sum(saturday["share"]) - 1) < 0.01 and client.get("/api/areas/25/hours?date=2026-12-23").json()["days"] == "weekday"
+    assert client.get("/api/areas/3/hours").json()["crimes"] == 0 and client.get("/api/areas/78/hours").status_code == 404
+    assert not hours.refresh(store, last + dt.timedelta(days=9), lambda a, b: 1 / 0) and store.get("hours")          # a failure keeps the old ones

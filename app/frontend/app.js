@@ -13,6 +13,8 @@ const today = new Date().toLocaleDateString("en-CA");
 // Street light: dark areas are quiet, bright areas have more predicted crimes
 const LIGHT = [[0, "#24405f"], [3, "#4d4a55"], [6, "#7d5a3c"], [10, "#b87a33"], [15, "#e8993a"], [22, "#ffbd5c"], [32, "#ffe6b0"]];
 const ERROR = [[-8, "#4aa3f0"], [-3, "#3a6f9f"], [0, "#3b4f66"], [3, "#a65458"], [8, "#f26d6d"]];
+const USUAL = [[-4, "#4aa3f0"], [-1, "#3a5f80"], [0, "#33475d"], [1, "#6b5a48"], [4, "#ffb44c"]];
+const SCALE = { predicted: LIGHT, actual: LIGHT, error: ERROR, usual: USUAL };
 const METERS = 170;                                     // height of one predicted crime on the map
 
 // What people use in the app. Sends an event name and an area/date/view, nothing personal; errors are ignored on purpose.
@@ -21,10 +23,13 @@ function track(event, extra = {}) {
   fetch("/api/events", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ event, ...extra }) }).catch(() => {});
 }
 
-const state = { range: "month", metric: "predicted", day: null, data: null, outlook: null, names: {}, area: null, shown: {}, playing: null, chart: null, ready: false };
+const state = { range: "month", metric: "predicted", saved: [], guest: false, hours: null, day: null, data: null, outlook: null, names: {}, area: null, shown: {}, playing: null, chart: null, ready: false };
 
 const utc = s => new Date(s + "T12:00:00Z");
 const say = (s, o) => utc(s).toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+const diff = a => a.predicted - a.usual;                // usual = average of the reported crimes over 28 days
+const plain = v => (Math.abs(v) < 0.95 ? "about as usual" : `${fmt(Math.abs(v))} ${v > 0 ? "more" : "fewer"} than usual`);
+const signed = v => (v > 0 ? "+" : v < 0 ? "−" : "") + fmt(Math.abs(v));
 const addDays = (s, n) => { const d = utc(s); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 // ---------------------------------------------------------------- map
@@ -59,7 +64,7 @@ function addAreas(geo) {
   map.on("mousemove", "blocks", e => {
     const a = e.features[0].properties.area, row = state.data?.areas.find(x => x.area === a);
     map.getCanvas().style.cursor = "pointer";
-    if (row) tip.setLngLat(e.lngLat).setHTML(`<b>${row.name}</b><span>${fmt(row.predicted)} predicted${row.actual != null ? `, ${fmt(row.actual, 0)} actual` : ""}</span>`).addTo(map);
+    if (row) tip.setLngLat(e.lngLat).setHTML(`<b>${row.name}</b><span>${fmt(row.predicted)} predicted${row.actual != null ? `, ${fmt(row.actual, 0)} actual` : ""}, ${plain(diff(row))}</span>`).addTo(map);
   });
   map.on("mouseleave", "blocks", () => { map.getCanvas().style.cursor = ""; tip.remove(); });
   map.on("click", "blocks", e => showArea(e.features[0].properties.area));
@@ -84,16 +89,17 @@ function raise(target, ms = 650, delay = () => 0) {
 }
 
 function paint(ms, delay) {
-  const pick = a => (state.metric === "actual" ? a.actual : state.metric === "error" ? a.predicted - a.actual : a.predicted) ?? 0;
+  const pick = a => ({ actual: a.actual, error: a.predicted - a.actual, usual: diff(a) }[state.metric] ?? a.predicted) ?? 0;
   if (map.getLayer("blocks")) {
-    map.setPaintProperty("blocks", "fill-extrusion-color", ramp(state.metric === "error" ? ERROR : LIGHT, value));
-    for (const a of state.data.areas) map.setFeatureState({ source: "areas", id: a.area }, { hot: state.area ? a.area === state.area : a.hotspot && state.metric === "predicted" });
+    map.setPaintProperty("blocks", "fill-extrusion-color", ramp(SCALE[state.metric], value));
+    map.setPaintProperty("blocks", "fill-extrusion-height", ["*", ["abs", value], state.metric === "usual" ? 4 * METERS : METERS]);   // small differences stay visible
+    for (const a of state.data.areas) map.setFeatureState({ source: "areas", id: a.area }, { hot: state.area ? a.area === state.area : state.metric === "usual" ? Math.abs(diff(a)) >= 2 : a.hotspot && state.metric === "predicted" });
   }
   raise(Object.fromEntries(state.data.areas.map(a => [a.area, pick(a)])), ms, delay);
-  const stops = state.metric === "error" ? ERROR : LIGHT;
-  $("legend").innerHTML = `<span>${{ predicted: "Predicted crimes in one day", actual: "Actual crimes in one day", error: "Predicted minus actual" }[state.metric]}</span>
+  const stops = SCALE[state.metric], both = stops[0][0] < 0;
+  $("legend").innerHTML = `<span>${{ predicted: "Predicted crimes in one day", actual: "Actual crimes in one day", error: "Predicted minus actual", usual: "Predicted, compared with usual" }[state.metric]}</span>
     <i style="background:linear-gradient(90deg,${stops.map(([v, c]) => `${c} ${100 * (v - stops[0][0]) / (stops.at(-1)[0] - stops[0][0])}%`).join(",")})"></i>
-    <span class="ends"><b>${stops[0][0]}</b><b>${stops.at(-1)[0]}${state.metric === "error" ? "" : "+"}</b></span>`;
+    <span class="ends"><b>${state.metric === "usual" ? "4 fewer" : stops[0][0]}</b>${both ? "<b>0</b>" : ""}<b>${state.metric === "usual" ? "4 more" : stops.at(-1)[0] + (both ? "" : "+")}</b></span>`;
 }
 
 // ---------------------------------------------------------------- side panel
@@ -112,18 +118,24 @@ function countTo(el, to) {
 
 // Rows slide to their new rank, so a change of order can be followed
 function renderRanking() {
-  const list = $("ranking"), d = state.data;
-  const top = d.areas.filter(a => a.hotspot).sort((a, b) => a.rank - b.rank), max = Math.max(...top.map(a => a.predicted));
+  const list = $("ranking"), d = state.data, odd = state.metric === "usual";
+  const top = odd ? [...d.areas].sort((a, b) => Math.abs(diff(b)) - Math.abs(diff(a))).slice(0, 10) : d.areas.filter(a => a.hotspot).sort((a, b) => a.rank - b.rank);
+  const size = a => (odd ? Math.abs(diff(a)) : a.predicted), max = Math.max(...top.map(size));
+  list.classList.toggle("odd", odd);
+  $("listTitle").textContent = odd ? "Furthest from usual" : "Ten areas to watch";
+  $("listNote").hidden = !odd;
+  $("listNote").textContent = `Usual is the average of the crimes reported per day over the 28 ${d.kind === "backtest" ? "days before" : "latest known days"}. Small differences are normal, so read this as a hint.`;
   const before = new Map([...list.children].map(li => [li.dataset.area, li.getBoundingClientRect().top]));
   const old = new Map([...list.children].map(li => [li.dataset.area, li]));
   list.replaceChildren(...top.map(a => {
     const li = old.get(String(a.area)) ?? Object.assign(document.createElement("li"), { innerHTML: '<button><span class="rk"></span><span class="nm"></span><span class="ac"></span><b></b><i></i></button>' });
     li.dataset.area = a.area;
-    li.querySelector(".rk").textContent = a.rank;
+    li.querySelector(".rk").textContent = odd ? "" : a.rank;
     li.querySelector(".nm").textContent = a.name;
-    li.querySelector(".ac").textContent = a.actual != null ? `${fmt(a.actual, 0)} actual` : "";
-    li.querySelector("b").textContent = fmt(a.predicted);
-    li.querySelector("i").style.transform = `scaleX(${a.predicted / max})`;
+    li.querySelector(".ac").textContent = odd ? `${fmt(a.predicted)}, usual ${fmt(a.usual)}` : a.actual != null ? `${fmt(a.actual, 0)} actual` : Math.abs(diff(a)) >= 0.95 ? `${signed(diff(a))} vs usual` : "";
+    li.querySelector("b").textContent = odd ? signed(diff(a)) : fmt(a.predicted);
+    li.querySelector("i").style.transform = `scaleX(${size(a) / max})`;
+    li.querySelector("i").style.background = odd && diff(a) < 0 ? USUAL[0][1] : "";
     return li;
   }));
   if (!calm) for (const li of list.children) {
@@ -132,22 +144,66 @@ function renderRanking() {
   }
 }
 
+// ---------------------------------------------------------------- my areas
+
+const store = { key: () => "myAreas:" + state.account, load() { try { const v = JSON.parse(localStorage.getItem(this.key())); return Array.isArray(v) ? v.filter(a => a >= 1 && a <= 77) : []; } catch { return []; } },
+  save() { try { localStorage.setItem(this.key(), JSON.stringify(state.saved)); } catch { /* private window: kept until the page is closed */ } } };
+const starred = a => state.saved.includes(a);
+function dressStar(el, a) {
+  const on = starred(a), text = `${on ? "Remove" : "Keep"} ${state.names[a]} ${on ? "from" : "in"} my areas`;
+  el.dataset.star = a; el.setAttribute("aria-pressed", on); el.setAttribute("aria-label", text); el.title = text;
+  el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+}
+function areaRow(a) {
+  const li = document.createElement("li"), row = state.data.areas.find(x => x.area === a), open = document.createElement("button"), star = document.createElement("button");
+  open.className = "open"; open.dataset.area = a; star.className = "star";
+  open.innerHTML = '<span class="nm"></span><b></b><span class="ac"></span>';
+  open.querySelector(".nm").textContent = row.name; open.querySelector("b").textContent = fmt(row.predicted);
+  open.querySelector(".ac").textContent = `Rank ${row.rank}, ${row.actual != null ? `${fmt(row.actual, 0)} actual` : plain(diff(row))}`;
+  dressStar(star, a); li.append(open, star);
+  return li;
+}
+const bare = s => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+function matches() {
+  const q = bare($("find").value);
+  if (!q) return [];
+  const hit = Object.entries(state.names).map(([a, n]) => [Number(a), bare(n).indexOf(q)]).filter(([, i]) => i >= 0);
+  return hit.sort((x, y) => (x[1] > 0) - (y[1] > 0) || state.names[x[0]].localeCompare(state.names[y[0]])).slice(0, 6).map(([a]) => a);
+}
+function renderMine() {
+  if (!state.data) return;
+  const q = $("find").value.trim(), hit = matches();
+  $("found").hidden = !q;
+  if (q && !hit.length) $("found").innerHTML = '<li class="kind">No area with this name.</li>'; else $("found").replaceChildren(...hit.map(areaRow));
+  $("saved").replaceChildren(...state.saved.map(areaRow)); $("saved").hidden = q !== "" || !state.saved.length;
+  $("savedHint").hidden = q !== "" || state.saved.length > 0;
+  if (state.area) dressStar($("areaStar"), state.area);
+}
+function toggleStar(a) {
+  state.saved = starred(a) ? state.saved.filter(x => x !== a) : [...state.saved, a];
+  if (starred(a)) track("area_saved", { area: a });
+  store.save();
+  const back = document.activeElement?.closest(".rows")?.id;
+  renderMine();
+  if (back) (document.querySelector(`#${back} [data-star="${a}"]`) ?? $("find")).focus();
+}
+
 function renderHeadline() {
   const d = state.data;
   $("dayName").textContent = d.date === today ? "Today, " + say(d.date, { month: "long", day: "numeric" }) : say(d.date, { weekday: "long", month: "long", day: "numeric" });
   countTo($("cityTotal"), state.metric === "actual" ? d.city_actual : d.city_predicted);
   $("totalUnit").textContent = state.metric === "actual" ? "crimes reported in the city" : d.kind === "backtest" ? "crimes predicted in the city" : "crimes expected in the city";
   $("dayKind").textContent = { forecast: "Next day after the latest data.", projection: `Projection, ${d.steps_ahead} days after the latest data (${say(d.latest_data, { month: "short", day: "numeric" })}).`,
-    backtest: d.city_actual != null ? `${fmt(d.city_actual, 0)} were reported. ${d.top10_hits} of the ten areas were right.` : "" }[d.kind];
+    backtest: d.city_actual != null ? `${fmt(d.city_actual, 0)} were reported. ${d.top10_hits} of the ten areas were right.` : "" }[d.kind] + ` The usual level is ${fmt(d.city_usual, 0)} a day.`;
 }
 
 function render(ms, delay) {
   const past = state.data.kind === "backtest";
-  document.querySelectorAll("#metric button").forEach(b => { b.disabled = !past && b.dataset.m !== "predicted"; });
-  if (!past) state.metric = "predicted";
+  document.querySelectorAll("#metric button").forEach(b => { b.disabled = !past && !["predicted", "usual"].includes(b.dataset.m); });
+  if (!past && state.metric !== "usual") state.metric = "predicted";
   document.querySelectorAll("#metric button").forEach(b => b.classList.toggle("on", b.dataset.m === state.metric));
   document.querySelectorAll("#days [data-date]").forEach(el => el.classList.toggle("sel", el.dataset.date === state.day));
-  paint(ms, delay); renderHeadline(); renderRanking();
+  paint(ms, delay); renderHeadline(); renderRanking(); renderMine();
 }
 
 async function loadDay(day, ms, delay) {
@@ -165,9 +221,11 @@ async function showArea(area, opened = true) {
   state.area = area;
   const h = await api(`/api/areas/${area}/history?days=90`), row = state.data.areas.find(a => a.area === area);
   if (state.area !== area) return;
-  $("hotspots").hidden = $("weeks").hidden = true; $("area").hidden = false;
+  $("hotspots").hidden = $("weeks").hidden = $("mine").hidden = true; $("area").hidden = false;
   $("areaTitle").textContent = h.name;
-  $("areaLine").textContent = `${fmt(row.predicted)} crimes predicted, rank ${row.rank} of 77` + (row.actual != null ? `. ${fmt(row.actual, 0)} were reported.` : ".");
+  dressStar($("areaStar"), area);
+  $("areaLine").textContent = `${fmt(row.predicted)} crimes predicted, ${plain(diff(row))} (${fmt(row.usual)} a day). Rank ${row.rank} of 77.` + (row.actual != null ? ` ${fmt(row.actual, 0)} were reported.` : "");
+  showHours(area, state.day);
   if (opened || !state.chart) drawChart(h);
   const names = { lag_1: "Latest day", lag_7: "Same day the week before", sum_7: "Last 7 days", sum_30: "Last 30 days", sum_90: "Last 90 days", trend_7_30: "Week against month (1 = stable)", share_theft: "Theft share",
     share_battery: "Battery share", share_criminal_damage: "Damage share", share_narcotics: "Narcotics share", share_assault: "Assault share", share_domestic: "Domestic share" };
@@ -194,8 +252,25 @@ function drawChart(h) {
         y: { beginAtZero: true, ticks: { maxTicksLimit: 5, color: "#a9bdd1" }, grid: { color: "#1d3a57" }, border: { display: false } } } } });
 }
 
+const clock = h => h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+async function showHours(area, day) {
+  let h;
+  try { h = await api(`/api/areas/${area}/hours?date=${day}`); } catch { $("hours").hidden = true; return; }
+  if (state.area !== area || state.day !== day) return;
+  state.hours?.destroy(); state.hours = null;
+  $("hours").hidden = !h.crimes;
+  if (!h.crimes) return;
+  const b = h.busiest, on = i => (i - b.from + 24) % 24 < 4;
+  $("hoursLine").innerHTML = `${{ weekday: "Monday to Friday", weekend: "Saturday and Sunday", all: "All days together" }[h.days]}: most crimes between <b>${clock(b.from)} and ${clock(b.to)}</b>, ${fmt(100 * b.share, 0)}% of the day.`;
+  $("hoursNote").textContent = `${h.crimes.toLocaleString("en-US")} reported crimes, ${say(h.from, { month: "short", day: "numeric", year: "numeric" })} to ${say(h.to, { month: "short", day: "numeric", year: "numeric" })}. This is the past, not a forecast. Reports filed at exactly midnight are left out, because the real time is often unknown.`;
+  state.hours = new Chart($("hoursChart"), { type: "bar", data: { labels: h.share.map((_, i) => i), datasets: [{ data: h.share.map(x => 100 * x), backgroundColor: h.share.map((_, i) => (on(i) ? "#ffb44c" : "#4d6e8f")), borderRadius: 2, categoryPercentage: 1, barPercentage: .8 }] },
+    options: { maintainAspectRatio: false, animation: calm ? false : { duration: 500 }, plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { title: i => `${clock(i[0].dataIndex)} to ${clock((i[0].dataIndex + 1) % 24)}`, label: i => `${fmt(i.parsed.y)}% of the day's crimes` } } },
+      scales: { x: { ticks: { autoSkip: false, maxRotation: 0, color: "#a9bdd1", callback: v => (v % 6 ? "" : clock(v)) }, grid: { display: false }, border: { color: "#2b4a69" } }, y: { display: false, beginAtZero: true } } } });
+}
+
 function closeArea() {
-  state.area = null; state.chart?.destroy(); state.chart = null;
+  state.area = null; state.chart?.destroy(); state.chart = null; state.hours?.destroy(); state.hours = null;
+  $("mine").hidden = false;
   $("area").hidden = true; $("hotspots").hidden = false; $("weeks").hidden = state.range !== "month";
   paint(300); home(1200);
 }
@@ -230,7 +305,7 @@ function showStep(d) {
   order.forEach(([, i], k) => { rank[i] = k + 1; });
   state.day = d.date;
   state.data = { ...state.data, date: d.date, kind: d.step === 1 ? "forecast" : "projection", steps_ahead: d.step, latest_data: state.outlook.latest_data, city_predicted: d.city_predicted, city_actual: null,
-    areas: d.areas.map((p, i) => ({ area: i + 1, name: state.names[i + 1] ?? "Area " + (i + 1), predicted: p, rank: rank[i], hotspot: rank[i] <= 10 })) };
+    areas: d.areas.map((p, i) => ({ area: i + 1, name: state.names[i + 1] ?? "Area " + (i + 1), predicted: p, usual: state.outlook.usual[i], rank: rank[i], hotspot: rank[i] <= 10 })) };
   render(800);
 }
 
@@ -262,7 +337,7 @@ const home = ms => map.flyTo({ center: [-87.7, 41.825], zoom: wide() ? Math.min(
 
 async function init() {
   const me = await api("/api/me");
-  state.guest = me.role === "guest";
+  state.guest = me.role === "guest"; state.account = me.account_id; state.saved = store.load();
   $("who").textContent = state.guest ? "" : me.org; $("adminLink").hidden = me.role !== "admin";
   $("logout").hidden = $("usageNote").hidden = state.guest; $("signin").hidden = !state.guest;
   track("page_opened");
@@ -285,6 +360,13 @@ $("days").addEventListener("click", e => { const el = e.target.closest("[data-da
 $("day").addEventListener("change", e => e.target.value && chooseDay(e.target.value));
 $("play").addEventListener("click", () => (state.playing ? stop() : play()));
 $("ranking").addEventListener("click", e => { const li = e.target.closest("li"); if (li) showArea(Number(li.dataset.area)); });
+document.addEventListener("click", e => { const s = e.target.closest("[data-star]"); if (s) toggleStar(Number(s.dataset.star)); });
+$("mine").addEventListener("click", e => { const b = e.target.closest(".open"); if (b) { $("find").value = ""; renderMine(); showArea(Number(b.dataset.area)); } });
+$("find").addEventListener("input", renderMine);
+$("find").addEventListener("keydown", e => {
+  if (e.key === "Escape") { $("find").value = ""; renderMine(); }
+  if (e.key === "Enter" && matches().length) { const a = matches()[0]; $("find").value = ""; renderMine(); showArea(a); }
+});
 $("closeArea").addEventListener("click", closeArea);
 document.querySelectorAll("#range button").forEach(b => b.addEventListener("click", () => {
   if (state.range === b.dataset.r) return;

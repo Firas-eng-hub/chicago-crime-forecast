@@ -11,6 +11,7 @@ import os
 import sys
 
 from common import ROOT
+import hours
 from auth import add_user, hash_password
 from evaluate import evaluate
 from logs import app_log
@@ -49,6 +50,8 @@ def update(store, data):
     if data.fetched_at != old:
         store.put_file(snapshot_name(version), fc.snapshot())
         data.publish()
+    if hours.refresh(store, data.end):
+        log("busy hours updated")
     log(f"data until {data.end}, model {version}, {saved} new forecasts saved")
 
 

@@ -12,6 +12,7 @@ from data_source import CrimeData, N_AREAS
 from features import HISTORY_DAYS, SHARE_FEATURES, build_features, to_vector
 from forest import SparkForest
 
+USUAL_DAYS = 28            # "usual" = average of this many days before the forecast
 MAX_AHEAD = 45   # days after the last complete day that can be projected (data is 7-10 days late, so this covers a month from today)
 
 
@@ -82,6 +83,13 @@ class Forecaster:
         with self.lock:
             self.model = model
             self._version = -1
+
+    # ---- usual level: real reported crimes, no model
+    def usual(self, day: dt.date) -> np.ndarray:
+        """Average of the 28 known days before the day (for future days: the latest 28 known days)."""
+        counts = self.data.counts[:, :, 0]
+        i = min(self.data.day_index(day), counts.shape[1])
+        return counts[:, i - USUAL_DAYS:i].mean(axis=1)
 
     # ---- range helpers
     @property

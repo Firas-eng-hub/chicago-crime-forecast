@@ -25,6 +25,7 @@ import auth
 from areas import area_names, load_areas
 from data_source import REFRESH_SECONDS, CrimeData
 from features import FEATURES, time_features
+import hours
 import models
 from forest import SparkForest
 from logs import app_log, usage_event
@@ -55,6 +56,7 @@ def background_refresh():
     while True:
         try:
             refresh_data()
+            hours.refresh(state["store"], state["data"].end)
             state["forecaster"].ensure()     # also saves the new forecast, even if nobody opens the app
         except Exception as e:
             logging.warning("refresh failed: %s", e)
@@ -257,10 +259,12 @@ def forecast(date: str | None = Query(None, description="YYYY-MM-DD; default: th
     except ValueError as e:
         raise HTTPException(400, str(e))
     rank = ranked(t["pred"])
+    usual = fc.usual(day)
     areas = []
     for a in range(77):
         row = {"area": a + 1, "name": name(a + 1), "predicted": round(float(t["pred"][a]), 3),
-               "baseline": float(t["baseline"][a]), "rank": int(rank[a]), "hotspot": bool(rank[a] <= TOP_K)}
+               "baseline": float(t["baseline"][a]), "rank": int(rank[a]), "hotspot": bool(rank[a] <= TOP_K),
+               "usual": round(float(usual[a]), 3)}
         if t["actual"] is not None:
             row["actual"] = float(t["actual"][a])
         areas.append(row)
@@ -268,7 +272,8 @@ def forecast(date: str | None = Query(None, description="YYYY-MM-DD; default: th
     out = {"date": day.isoformat(), "kind": kind, "steps_ahead": t["step"],
            "first_date": fc.first_day.isoformat(), "forecast_date": fc.forecast_day.isoformat(),
            "last_date": fc.last_day.isoformat(), "latest_data": fc.data.end.isoformat(),
-           "city_predicted": round(float(t["pred"].sum()), 1), "areas": areas}
+           "city_predicted": round(float(t["pred"].sum()), 1), "city_usual": round(float(usual.sum()), 1),
+           "areas": areas}
     if t["actual"] is not None:
         top_a = set(np.lexsort((np.arange(77), -t["actual"]))[:TOP_K])
         top_p = set(np.where(rank <= TOP_K)[0])
@@ -297,7 +302,8 @@ def forecast_multi(start: str | None = Query(None, description="YYYY-MM-DD, defa
         out.append({"date": s["date"].isoformat(), "step": s["step"], "city_predicted": round(float(s["pred"].sum()), 1),
                     "top10": [{"area": a, "name": name(a), "predicted": round(float(s["pred"][a - 1]), 2)} for a in top],
                     "areas": [round(float(p), 3) for p in s["pred"]]})
-    return {"latest_data": fc.data.end.isoformat(), "today": dt.date.today().isoformat(),
+    return {"usual": [round(float(x), 3) for x in fc.usual(fc.forecast_day)],
+            "latest_data": fc.data.end.isoformat(), "today": dt.date.today().isoformat(),
             "note": "step = days after the latest complete data. Step 1 is a true next-day forecast; later steps feed "
                     "predictions back in as history, so they are smoother and less reliable.",
             "days": out}
@@ -312,6 +318,16 @@ def history(area: int, days: int = Query(90, ge=7, le=365)):
     out["area"], out["name"] = area, name(area)
     out["features"] = {k: round(float(v), 4) for k, v in fc.features_for(fc.forecast_day)[area - 1].items()}
     return out
+
+
+@app.get("/api/areas/{area}/hours", dependencies=SIGNED_IN)
+def busy_hours(area: int, date: str | None = Query(None, description="YYYY-MM-DD; weekdays and weekends have different hours")):
+    if not 1 <= area <= 77:
+        raise HTTPException(404, "area must be 1-77")
+    saved = state["store"].get("hours")
+    if not saved:
+        raise HTTPException(404, "The hours are not downloaded yet.")
+    return hours.profile(saved, area, parse_day(date) or dt.date.today())
 
 
 @app.get("/api/backtest", dependencies=SIGNED_IN)
@@ -387,10 +403,10 @@ def me(user: dict = Depends(auth.current_user)):
 
 class UsageEvent(BaseModel):
     """Only these events and values are accepted, so nothing personal can end up in the logs."""
-    event: Literal["page_opened", "area_opened", "date_chosen", "view_changed", "range_changed", "whatif_used", "timelapse_played"]
+    event: Literal["page_opened", "area_opened", "date_chosen", "view_changed", "range_changed", "whatif_used", "timelapse_played", "area_saved"]
     area: int | None = Field(None, ge=1, le=77)
     date: dt.date | None = None
-    value: Literal["predicted", "actual", "error", "week", "month"] | None = None
+    value: Literal["predicted", "usual", "actual", "error", "week", "month"] | None = None
 
 
 @app.post("/api/events", status_code=204)
