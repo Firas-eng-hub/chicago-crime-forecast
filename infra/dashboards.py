@@ -100,8 +100,9 @@ class Builder:
                                   "yConfig": [{"forAccessor": "r", "axisMode": "left", "color": RED, "lineStyle": "dashed", "lineWidth": 2, "textVisibility": True, "iconPosition": "auto"}]})
         return self.lens(key, title, view, "lnsXY", vis, layers, query, description)
 
-    def table(self, key, title, view, columns, query=""):
-        return self.lens(key, title, view, "lnsDatatable", {"layerId": "l1", "layerType": "data", "columns": [{"columnId": c} for c in columns]}, {"l1": columns}, query)
+    def table(self, key, title, view, columns, query="", largest=None):
+        return self.lens(key, title, view, "lnsDatatable", {"layerId": "l1", "layerType": "data", "columns": [{"columnId": c} for c in columns],
+                         **({"sorting": {"columnId": largest, "direction": "desc"}} if largest else {})}, {"l1": columns}, query)
 
     def heatmap(self, key, title, view, x, y, value, query=""):
         stops = [{"color": c, "stop": round(100 * (i + 1) / len(RAMP))} for i, c in enumerate(RAMP)]
@@ -230,6 +231,17 @@ def team():
              (b.tile("h-age", "Age of the newest complete crime data", metrics, last("data_age_days", "Days", 0), subtitle="Days; 7 to 10 is normal"), 12, {})]),
         (15, [(b.xy("h-28", "Error of the last 28 days, one day ahead", metrics, by_time("date"), [rule(r, "mae_28d", l) for r, l in names], colors=(MODEL, WEEK, THIRD), y_title="MAE (crimes per area per day)",
                     limit=(2.65, "Alert limit 2.65")), 48, {})]),
+        # error = predicted - actual: above 0 the model expected too many crimes
+        (15, [(b.xy("h-bias", "Too high (above 0) or too low (below 0), week by week", pred, by_time("date", "1w"), [metric("average", "error", "Predicted minus actual")], colors=(MODEL,), y_title="Crimes per area per day",
+                    query="kind: next_day", legend=False, limit=(0, "0")), 24, {}),
+              (b.xy("h-saved", "Saved forecasts against the real numbers, last 30 days", pred, by_time("date"), [metric("average", "actual", "Actual", 1), metric("average", "predicted", "Saved forecast", 1)], "bar",
+                    colors=(ACTUAL, MODEL), y_title="Crimes per area", query="kind: saved and actual: *"), 24, {"timeRange": {"from": "now-30d", "to": "now"}})]),
+        (15, [(b.xy("h-high", "Areas where the model expects too many crimes", pred, by_terms("area_name", "Area", 10, "y0"), [metric("average", "error", "Predicted minus actual, per day")], "bar_horizontal",
+                    colors=(MODEL,), query="kind: next_day", legend=False, labels=True), 24, {}),
+              (b.xy("h-low", "Areas where the model expects too few crimes", pred, by_terms("area_name", "Area", 10, "y0", "asc"), [metric("average", "error", "Predicted minus actual, per day")], "bar_horizontal",
+                    colors=(WEEK,), query="kind: next_day", legend=False, labels=True), 24, {})]),
+        (14, [(b.table("h-worst", "Biggest mistakes to investigate (20 crimes or more away from the real number)", pred, {"d": by_time("date", "1d", "Day"), "a": by_terms("area_name", "Area", 5, "e"),
+                    "p": metric("average", "predicted", "Predicted", 1), "r": metric("average", "actual", "Actual", 0), "e": metric("max", "abs_error", "Difference", 1)}, "kind: next_day and abs_error >= 20", largest="e"), 48, {})]),
         (15, [(b.xy("h-ahead", "Error by days ahead (2026, replayed every Monday)", pred, by_filters("Days after the latest data", ahead),
                     [metric("average", "abs_error", "Model"), metric("average", "abs_error_lastweek", "Same day last week"), metric("average", "abs_error_mean28", "28-day average")], "bar", colors=(MODEL, WEEK, THIRD),
                     y_title="MAE", query="kind: simulated and actual: *", labels=True), 24, {}),
